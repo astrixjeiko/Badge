@@ -52,13 +52,40 @@ class BadgeViewModel(app: Application) : AndroidViewModel(app) {
     val weekTotal = totalFor("WEEK")
     val monthTotal = totalFor("MONTH")
 
+    // Spending per category since the start of today / this week / this month (for the Home card)
+    private fun categoryTotalsFor(period: String) =
+        tick.map { Periods.startOf(period) }
+            .distinctUntilChanged()
+            .flatMapLatest { start -> dao.observeCategoryTotals(start, Long.MAX_VALUE) }
+            .asState(emptyList())
+
+    val todayCategories = categoryTotalsFor("DAY")
+    val weekCategories = categoryTotalsFor("WEEK")
+    val monthCategories = categoryTotalsFor("MONTH")
+
     // Insights on Home
     private val _insightPeriod = MutableStateFlow(InsightPeriod.MONTH)
     val insightPeriod: StateFlow<InsightPeriod> = _insightPeriod
 
     fun setInsightPeriod(period: InsightPeriod) { _insightPeriod.value = period }
 
-    val insights: StateFlow<InsightsState> = combine(_insightPeriod, tick) { period, _ -> rangeFor(period) }
+    private val _customSpan = MutableStateFlow<CustomSpan?>(null)
+    val customSpan: StateFlow<CustomSpan?> = _customSpan
+
+    fun openCustomPeriod(span: CustomSpan) {
+        _customSpan.value = span
+        _insightPeriod.value = InsightPeriod.CUSTOM
+    }
+
+    fun clearCustomPeriod() {
+        if (_insightPeriod.value == InsightPeriod.CUSTOM) _insightPeriod.value = InsightPeriod.MONTH
+        _customSpan.value = null
+    }
+
+    private fun currentRange(period: InsightPeriod, custom: CustomSpan?): InsightRange =
+        if (period == InsightPeriod.CUSTOM && custom != null) rangeForCustom(custom) else rangeFor(period)
+
+    val insights: StateFlow<InsightsState> = combine(_insightPeriod, _customSpan, tick) { period, custom, _ -> currentRange(period, custom) }
         .distinctUntilChanged()
         .flatMapLatest { r ->
             combine(
@@ -75,10 +102,12 @@ class BadgeViewModel(app: Application) : AndroidViewModel(app) {
             InsightsState(rangeFor(InsightPeriod.MONTH), emptyList(), RangeStats(0.0, 0), 0.0, null, null)
         )
 
-    val statsExtras: StateFlow<StatsExtras> = combine(_insightPeriod, tick) { period, _ -> period to rangeFor(period) }
+    val statsExtras: StateFlow<StatsExtras> = combine(_insightPeriod, _customSpan, tick) { period, custom, _ ->
+        Triple(period, custom, currentRange(period, custom))
+    }
         .distinctUntilChanged()
-        .flatMapLatest { (period, r) ->
-            val byMonth = period == InsightPeriod.YEAR
+        .flatMapLatest { (period, custom, r) ->
+            val byMonth = period == InsightPeriod.YEAR || (period == InsightPeriod.CUSTOM && custom?.isYear == true)
             val buckets = if (byMonth) {
                 dao.observeMonthTotals(r.start, r.end)
             } else {
@@ -99,6 +128,7 @@ class BadgeViewModel(app: Application) : AndroidViewModel(app) {
 
     val categories = dao.observeCategories().asState(emptyList())
     val accounts = dao.observeAccounts().asState(emptyList())
+    val monthCategoryTotals = dao.observeMonthCategoryTotals().asState(emptyList())
 
     val recurring = dao.observeRecurring().asState(emptyList())
 

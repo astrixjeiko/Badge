@@ -277,7 +277,10 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
                                 0 -> DashboardScreen(
                                     vm,
                                     onSeeAll = { tab = 1 },
-                                    onOpenStats = { showStats = true },
+                                    onOpenStats = {
+                                        vm.setInsightPeriod(InsightPeriod.WEEK)
+                                        showStats = true
+                                    },
                                     onDelete = deleteWithUndo
                                 )
                                 1 -> HistoryScreen(vm, onDelete = deleteWithUndo)

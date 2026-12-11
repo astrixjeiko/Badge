@@ -65,6 +65,36 @@ private fun budgetFor(budgets: List<Budget>, period: SummaryPeriod, fallbackDail
     return (perDay ?: fallbackDaily) * period.days
 }
 
+// Limit of one group of budgets (all for one category) for the card's period; 0 if none apply
+private fun scopedLimit(budgets: List<Budget>, period: SummaryPeriod): Double {
+    fun of(key: String) = budgets.filter { it.period == key }.sumOf { it.limitAmount }
+    val exact = of(period.budgetKey)
+    if (exact > 0) return exact
+    val perDay = listOf(
+        of("DAY"),
+        of("WEEK") / 7.0,
+        of("MONTH") / 30.0,
+        of("YEAR") / 365.0
+    ).firstOrNull { it > 0 }
+    return if (perDay != null) perDay * period.days else 0.0
+}
+
+// How full the most-used category budget is (0 when there are no category budgets)
+private fun categoryRatio(
+    budgets: List<Budget>,
+    period: SummaryPeriod,
+    categoryTotals: List<CategoryTotal>
+): Float {
+    val spentBy = categoryTotals.associate { it.categoryId to it.total }
+    return budgets
+        .filter { it.categoryId != null }
+        .groupBy { it.categoryId }
+        .maxOfOrNull { (id, list) ->
+            val limit = scopedLimit(list, period)
+            if (limit > 0) ((spentBy[id] ?: 0.0) / limit).toFloat() else 0f
+        } ?: 0f
+}
+
 @Composable
 private fun PeriodLink(
     label: String,
@@ -139,6 +169,9 @@ fun DashboardScreen(
     val due by vm.dueRecurring.collectAsState()
     val insights by vm.insights.collectAsState()
     val insightPeriod by vm.insightPeriod.collectAsState()
+    val todayCategories by vm.todayCategories.collectAsState()
+    val weekCategories by vm.weekCategories.collectAsState()
+    val monthCategories by vm.monthCategories.collectAsState()
     val dueOffset = if (due.isNotEmpty()) 1 else 0
     var account by remember { mutableStateOf(vm.lastAccountId()) }
     val chosenAccount = account?.takeIf { id -> accounts.any { it.id == id } }
@@ -151,7 +184,11 @@ fun DashboardScreen(
     val spent = totals[summaryIndex]
     val limit = budgetFor(budgets, summary, reference.amount)
 
-    val ratio = if (limit > 0) (spent / limit).toFloat() else 0f
+    // The card follows the most-used budget: the overall one, or any single category's
+    val categorySpent = listOf(todayCategories, weekCategories, monthCategories)[summaryIndex]
+    val ratio = if (limit > 0) {
+        maxOf((spent / limit).toFloat(), categoryRatio(budgets, summary, categorySpent))
+    } else 0f
     val full = limit > 0 && ratio >= 1f
     val level = when {
         limit > 0 -> ratio.coerceIn(0f, 1f)

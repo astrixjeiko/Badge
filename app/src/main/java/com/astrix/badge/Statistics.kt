@@ -1,5 +1,7 @@
 package com.astrix.badge
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +62,7 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
     val accounts by vm.accounts.collectAsState()
     val budgets by vm.budgets.collectAsState()
     val recurring by vm.recurring.collectAsState()
+    val custom by vm.customSpan.collectAsState()
 
     val range = state.range
     val stats = state.stats
@@ -74,6 +78,27 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
     var appeared by remember { mutableStateOf(!AnimationStore.enabled) }
     LaunchedEffect(Unit) { appeared = true }
 
+    val activity = LocalActivity.current
+    DisposableEffect(Unit) {
+        onDispose {
+            // Leaving Statistics ends a custom month/year view (but not a screen rotation)
+            if (activity?.isChangingConfigurations != true) vm.clearCustomPeriod()
+        }
+    }
+
+    var listMode by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(enabled = listMode != null) { listMode = null }
+    if (listMode != null) {
+        PeriodListScreen(
+            vm = vm,
+            years = listMode == "years",
+            onBack = { listMode = null },
+            onOpenHistory = onOpenHistory,
+            onOpenStatistics = { listMode = null }
+        )
+        return
+    }
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
             // Top bar
@@ -88,6 +113,9 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
                 Text("Statistics", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { listMode = "months" }) { Text("Months") }
+                TextButton(onClick = { listMode = "years" }) { Text("Years") }
             }
 
             LazyColumn(
@@ -100,7 +128,14 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
                         Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        InsightPeriod.entries.forEach { p ->
+                        if (period == InsightPeriod.CUSTOM) {
+                            FilterChip(
+                                selected = true,
+                                onClick = { },
+                                label = { Text(custom?.title ?: "Custom") }
+                            )
+                        }
+                        InsightPeriod.entries.filter { it != InsightPeriod.CUSTOM }.forEach { p ->
                             FilterChip(
                                 selected = period == p,
                                 onClick = { vm.setInsightPeriod(p) },
@@ -225,7 +260,7 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
                     }
 
                     // Projection
-                    if (period != InsightPeriod.LAST_MONTH) {
+                    if (period != InsightPeriod.LAST_MONTH && period != InsightPeriod.CUSTOM) {
                         item {
                             StatSection("Projection") {
                                 StatProjection(period, state, budgets)
@@ -301,13 +336,13 @@ private fun StatSection(title: String, content: @Composable ColumnScope.() -> Un
 }
 
 // Donut chart
-private val DonutPalette = listOf(
+internal val DonutPalette = listOf(
     Color(0xFF2EC4A9), Color(0xFF5B8DEF), Color(0xFFB583E6),
     Color(0xFFF2B84B), Color(0xFFEF7A9B), Color(0xFF7BC96F)
 )
 
 // "Other" and "No category" are gray; real categories get a color from the palette
-private fun donutColor(index: Int, row: BarRow, neutral: Color): Color =
+internal fun donutColor(index: Int, row: BarRow, neutral: Color): Color =
     if (row.categoryId == null) neutral.copy(alpha = 0.6f) else DonutPalette[index % DonutPalette.size]
 
 @Composable
@@ -738,6 +773,7 @@ private fun StatProjection(period: InsightPeriod, state: InsightsState, budgets:
         InsightPeriod.MONTH -> 3
         InsightPeriod.YEAR -> 14
         InsightPeriod.LAST_MONTH -> Int.MAX_VALUE
+        InsightPeriod.CUSTOM -> Int.MAX_VALUE
     }
     if (range.days < minDays) {
         Text(

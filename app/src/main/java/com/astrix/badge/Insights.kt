@@ -40,7 +40,8 @@ enum class InsightPeriod(val label: String) {
     WEEK("This week"),
     MONTH("This month"),
     LAST_MONTH("Last month"),
-    YEAR("This year")
+    YEAR("This year"),
+    CUSTOM("Custom")
 }
 
 data class InsightRange(
@@ -93,6 +94,10 @@ fun rangeFor(period: InsightPeriod, now: Long = System.currentTimeMillis()): Ins
             val start = today.withDayOfYear(1)
             Spans(start, start.plusYears(1), start.minusYears(1), "this year", "the same days last year")
         }
+        InsightPeriod.CUSTOM -> {
+            val start = today.withDayOfMonth(1)
+            Spans(start, start.plusMonths(1), start.minusMonths(1), "this month", "the same days last month")
+        }
     }
 
     val tomorrow = today.plusDays(1)
@@ -104,6 +109,23 @@ fun rangeFor(period: InsightPeriod, now: Long = System.currentTimeMillis()): Ins
 
     fun ms(date: LocalDate): Long = date.atStartOfDay(zone).toInstant().toEpochMilli()
     return InsightRange(ms(s.start), ms(s.end), ms(s.prevStart), ms(prevEnd), days, s.name, s.prevName)
+}
+
+// A specific past month or year picked from the months/years list
+data class CustomSpan(val start: Long, val end: Long, val isYear: Boolean, val title: String)
+
+fun rangeForCustom(c: CustomSpan): InsightRange {
+    val zone = ZoneId.systemDefault()
+    val startDate = Instant.ofEpochMilli(c.start).atZone(zone).toLocalDate()
+    val endDate = Instant.ofEpochMilli(c.end).atZone(zone).toLocalDate()
+    val prevStartDate = if (c.isYear) startDate.minusYears(1) else startDate.minusMonths(1)
+    val days = ChronoUnit.DAYS.between(startDate, endDate).toInt().coerceAtLeast(1)
+    fun ms(d: LocalDate): Long = d.atStartOfDay(zone).toInstant().toEpochMilli()
+    return InsightRange(
+        c.start, c.end, ms(prevStartDate), c.start, days,
+        "in " + c.title,
+        if (c.isYear) "the year before" else "the month before"
+    )
 }
 
 // Animation helpers
@@ -186,7 +208,7 @@ fun InsightsSection(
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            InsightPeriod.entries.forEach { p ->
+            InsightPeriod.entries.filter { it != InsightPeriod.CUSTOM }.forEach { p ->
                 FilterChip(
                     selected = period == p,
                     onClick = { onPeriod(p) },
@@ -198,7 +220,8 @@ fun InsightsSection(
     Spacer(Modifier.height(8.dp))
 
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 56.dp)) {
             if (stats.expenseCount == 0) {
                 Text(
                     "No expenses " + range.name + ".",
@@ -275,11 +298,14 @@ fun InsightsSection(
                     }
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            TextButton(
-                onClick = onSeeAll,
-                modifier = Modifier.align(Alignment.End)
-            ) { Text("See all statistics") }
+                }
+                TextButton(
+                    onClick = onSeeAll,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 8.dp, bottom = 8.dp)
+                ) { Text("See all statistics")
+            }
         }
     }
 }

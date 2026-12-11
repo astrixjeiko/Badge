@@ -1,0 +1,6 @@
+# Glance widget button callbacks are created by class name at runtime
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { *; }
+
+# Room entities and DAOs
+-keep class com.astrix.badge.** extends androidx.room.RoomDatabase { *; }
+-keep @androidx.room.Entity class * { *; }

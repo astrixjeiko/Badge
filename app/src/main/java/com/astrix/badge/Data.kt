@@ -74,6 +74,7 @@ data class AccountTotal(val accountId: Long?, val total: Double)
 data class UntaggedCounts(val noCategory: Int, val noAccount: Int)
 data class RangeStats(val total: Double, val expenseCount: Int)
 data class WeekdayTotal(val weekday: Int, val total: Double)
+data class MonthCategoryTotal(val month: String, val categoryId: Long?, val total: Double, val expenseCount: Int)
 
 data class SpendWindow(val total: Double, val firstTimestamp: Long?)
 
@@ -248,6 +249,13 @@ interface BadgeDao {
                 "SUM(amount) AS total FROM expenses WHERE timestamp >= :start AND timestamp < :end GROUP BY day"
     )
     fun observeMonthTotals(start: Long, end: Long): Flow<List<DayTotal>>
+
+    @Query(
+        "SELECT strftime('%Y-%m', timestamp / 1000, 'unixepoch', 'localtime') AS month, " +
+                "categoryId AS categoryId, SUM(amount) AS total, COUNT(*) AS expenseCount " +
+                "FROM expenses GROUP BY month, categoryId"
+    )
+    fun observeMonthCategoryTotals(): Flow<List<MonthCategoryTotal>>
 
     @Query(
         "SELECT accountId AS accountId, SUM(amount) AS total FROM expenses " +
