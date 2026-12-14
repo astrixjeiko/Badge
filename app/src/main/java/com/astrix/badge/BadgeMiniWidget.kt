@@ -15,6 +15,10 @@ import androidx.glance.layout.*
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import com.astrix.badge.data.local.BadgeDatabase
+import com.astrix.badge.data.util.CurrencyStore
+import com.astrix.badge.data.util.Periods
+import com.astrix.badge.data.util.money
 
 // Redraws both widgets; call this whenever an expense changes
 suspend fun refreshAllWidgets(context: Context) {

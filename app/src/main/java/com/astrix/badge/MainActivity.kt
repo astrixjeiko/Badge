@@ -10,34 +10,98 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.launch
+import com.astrix.badge.data.account.GoogleAccountStore
+import com.astrix.badge.data.account.googleErrorMessage
+import com.astrix.badge.data.account.linkGoogleAccount
+import com.astrix.badge.data.alerts.BudgetAlerts
+import com.astrix.badge.data.backup.DriveBackup
+import com.astrix.badge.data.backup.parseDriveTime
+import com.astrix.badge.data.backup.rememberDriveRunner
+import com.astrix.badge.data.backup.restoreFromJson
+import com.astrix.badge.data.backup.saveLastBackupTime
+import com.astrix.badge.data.local.Account
+import com.astrix.badge.data.local.Budget
+import com.astrix.badge.data.local.Category
+import com.astrix.badge.data.local.Expense
+import com.astrix.badge.data.local.QuickButton
+import com.astrix.badge.data.local.Recurring
+import com.astrix.badge.data.util.CurrencyStore
+import com.astrix.badge.data.util.DateRange
+import com.astrix.badge.data.util.HistoryFilter
+import com.astrix.badge.ui.budgets.PlanScreen
+import com.astrix.badge.ui.components.BadgeNavBar
+import com.astrix.badge.ui.components.GoogleSignInButton
+import com.astrix.badge.ui.components.LocalSelection
+import com.astrix.badge.ui.components.LocalTopInset
+import com.astrix.badge.ui.components.ScreenBackground
+import com.astrix.badge.ui.components.SelectionBar
+import com.astrix.badge.ui.components.SelectionState
+import com.astrix.badge.ui.components.SetAccountDialog
+import com.astrix.badge.ui.components.clearFocusOnTap
+import com.astrix.badge.ui.components.liquid.AnimationStore
+import com.astrix.badge.ui.components.liquid.LocalPageActive
+import com.astrix.badge.ui.components.plural
+import com.astrix.badge.ui.history.HistoryScreen
+import com.astrix.badge.ui.home.CustomExpenseSheet
+import com.astrix.badge.ui.home.HomeScreen
+import com.astrix.badge.ui.insights.InsightsScreen
+import com.astrix.badge.ui.insights.StatisticsScreen
+import com.astrix.badge.ui.onboarding.LocalTourTargets
+import com.astrix.badge.ui.onboarding.TourOverlay
+import com.astrix.badge.ui.onboarding.TourTarget
+import com.astrix.badge.ui.onboarding.TourTargets
+import com.astrix.badge.ui.onboarding.WelcomeScreen
+import com.astrix.badge.ui.onboarding.tourTarget
+import com.astrix.badge.ui.settings.SettingsScreen
 import com.astrix.badge.ui.theme.BadgeTheme
+import com.astrix.badge.ui.viewmodel.BadgeViewModel
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val vm: BadgeViewModel by viewModels()
@@ -57,7 +121,7 @@ class MainActivity : ComponentActivity() {
         scheduleRecurringChecks(this)
         scheduleAutoBackup(this)
 
-        val startTab = intent.getIntExtra(BudgetAlerts.EXTRA_OPEN_TAB, 0).coerceIn(0, 3)
+        val startTab = intent.getIntExtra(BudgetAlerts.EXTRA_OPEN_TAB, 0).coerceIn(0, 4)
         val prefs = getSharedPreferences("badge_prefs", MODE_PRIVATE)
         if (!prefs.getBoolean("welcome_done", false) && prefs.getBoolean("tour_done", false)) {
             prefs.edit { putBoolean("welcome_done", true) } // existing user: skip welcome
@@ -99,6 +163,7 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
     val accounts by vm.accounts.collectAsState()
     var showSetAccount by remember { mutableStateOf(false) }
     var showStats by rememberSaveable { mutableStateOf(false) }
+    var showCustom by rememberSaveable { mutableStateOf(false) }
 
     val lastCount = remember { mutableIntStateOf(0) }
     if (selection.count > 0) lastCount.intValue = selection.count
@@ -184,15 +249,16 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
     }
     val selectAllBudgets: () -> Unit = { selection.selectBudgets(vm.budgets.value) }
     val onSelectAll: (() -> Unit)? = when (tab) {
-        1 -> selectAllExpenses
-        2 -> selectAllBudgets
+        2 -> selectAllExpenses
+        3 -> selectAllBudgets
         else -> null
     }
 
     val tabs = listOf(
         "Home" to Icons.Default.Home,
+        "Insights" to Icons.Default.BarChart,
         "History" to Icons.Default.History,
-        "Budgets" to Icons.Default.AccountBalanceWallet,
+        "Plan" to Icons.Default.AccountBalanceWallet,
         "Settings" to Icons.Default.Settings
     )
 
@@ -227,8 +293,9 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
         LocalTourTargets provides tourTargets,
         LocalSelection provides selection
     ) {
-        Box(Modifier.fillMaxSize().clearFocusOnTap()) {
+        ScreenBackground(Modifier.clearFocusOnTap()) {
             Scaffold(
+                containerColor = Color.Transparent,
                 topBar = {
                     AnimatedVisibility(
                         visible = selection.active,
@@ -246,45 +313,62 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
                 },
                 snackbarHost = { SnackbarHost(snackbar) },
                 bottomBar = {
-                    NavigationBar {
-                        tabs.forEachIndexed { i, (label, icon) ->
-                            NavigationBarItem(
-                                selected = pagerState.targetPage == i,
-                                onClick = { tab = i; showStats = false },
-                                icon = { Icon(icon, contentDescription = label) },
-                                label = { Text(label) },
-                                modifier = if (label == "History") {
-                                    Modifier.tourTarget(tourTargets, TourTarget.NAV_HISTORY)
-                                } else {
-                                    Modifier
-                                }
-                            )
+                    BadgeNavBar(
+                        items = tabs,
+                        selected = pagerState.targetPage,
+                        onSelect = { tab = it; showStats = false },
+                        itemModifier = { label ->
+                            if (label == "History") Modifier.tourTarget(tourTargets, TourTarget.NAV_HISTORY) else Modifier
                         }
-                    }
+                    )
                 }
             ) { padding ->
-                Box(Modifier.padding(padding)) {
+                // Pages draw their own top edge under the status bar, unless the selection bar is showing
+                val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                val pageTop = if (selection.active) 0.dp else statusTop
+                Box(
+                    Modifier.padding(
+                        top = if (selection.active) padding.calculateTopPadding() else 0.dp,
+                        bottom = padding.calculateBottomPadding()
+                    )
+                ) {
+                    CompositionLocalProvider(LocalTopInset provides pageTop) {
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize(),
                         beyondViewportPageCount = 1,
-                        userScrollEnabled = !selection.active && !showStats && !showTour
+                        userScrollEnabled = !selection.active && !showStats && !showTour && !showCustom
                     ) { page ->
                         CompositionLocalProvider(
                             LocalPageActive provides (pagerState.currentPage == page)
                         ) {
                             when (page) {
-                                0 -> DashboardScreen(
+                                0 -> HomeScreen(
                                     vm,
-                                    onSeeAll = { tab = 1 },
-                                    onOpenStats = {
-                                        vm.setInsightPeriod(InsightPeriod.WEEK)
-                                        showStats = true
-                                    },
+                                    onSeeAll = { tab = 2 },
+                                    onOpenCustom = { showCustom = true },
+                                    onOpenRecurring = { tab = 3 },
                                     onDelete = deleteWithUndo
                                 )
-                                1 -> HistoryScreen(vm, onDelete = deleteWithUndo)
-                                2 -> PlanScreen(
+                                1 -> InsightsScreen(
+                                    vm,
+                                    onCategoryClick = { categoryId ->
+                                        val range = vm.insights.value.range
+                                        vm.updateFilter {
+                                            HistoryFilter(
+                                                sort = it.sort,
+                                                categoryId = categoryId,
+                                                range = DateRange.CUSTOM,
+                                                customFrom = range.start,
+                                                customTo = range.end
+                                            )
+                                        }
+                                        tab = 2
+                                    },
+                                    onSeeAll = { showStats = true }
+                                )
+                                2 -> HistoryScreen(vm, onDelete = deleteWithUndo)
+                                3 -> PlanScreen(
                                     vm,
                                     onDeleteBudget = deleteBudgetWithUndo,
                                     onDeleteRecurring = deleteRecurringWithUndo
@@ -302,9 +386,11 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
                         }
                     }
 
+                    }
+
                     AnimatedVisibility(
                         visible = showStats,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().padding(top = pageTop),
                         enter = slideInHorizontally(tween(300)) { it / 4 } + fadeIn(tween(300)),
                         exit = slideOutHorizontally(tween(250)) { it / 4 } + fadeOut(tween(200))
                     ) {
@@ -313,7 +399,7 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
                             onBack = { showStats = false },
                             onOpenHistory = {
                                 showStats = false
-                                tab = 1
+                                tab = 2
                             }
                         )
                     }
@@ -327,6 +413,7 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
                     onPick = setAccountForSelected
                 )
             }
+            CustomExpenseSheet(visible = showCustom, vm = vm, onDismiss = { showCustom = false })
             AnimatedVisibility(
                 visible = showTour && !showWelcome,
                 modifier = Modifier.fillMaxSize(),

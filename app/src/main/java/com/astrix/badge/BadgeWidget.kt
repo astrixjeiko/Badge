@@ -26,12 +26,22 @@ import androidx.glance.material3.ColorProviders
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
 import androidx.glance.text.TextAlign
+import androidx.glance.text.TextStyle
+import com.astrix.badge.data.alerts.notifyIfOverBudget
+import com.astrix.badge.data.local.BadgeDatabase
+import com.astrix.badge.data.local.Category
+import com.astrix.badge.data.local.Expense
+import com.astrix.badge.data.local.QuickButton
+import com.astrix.badge.data.util.CurrencyStore
+import com.astrix.badge.data.util.MAX_QUICK_BUTTONS
+import com.astrix.badge.data.util.Periods
+import com.astrix.badge.data.util.ellipsize
+import com.astrix.badge.data.util.money
 import com.astrix.badge.ui.theme.DarkColors
 import com.astrix.badge.ui.theme.LightColors
-import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 
 val ButtonIdKey = ActionParameters.Key<Long>("buttonId")
 
