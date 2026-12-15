@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.graphics.BlurMaskFilter
 import android.graphics.Paint
 import android.os.Build
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Immutable
@@ -12,11 +11,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -47,36 +48,41 @@ object Holo {
 @Immutable
 class NeuPalette(
     val isDark: Boolean,
-    val base: Color,
-    val light: Color,
-    val dark: Color,
+    val base: Color,      // the page
+    val surface: Color,   // the middle tone of raised surfaces (a little lighter than the page)
+    val sheen: Color,     // the faint shine at the top-left of raised surfaces
+    val shade: Color,     // the darker bottom-right of raised surfaces
+    val well: Color,      // the floor of sunken areas
+    val light: Color,     // soft light shadow (top-left)
+    val dark: Color,      // soft dark shadow (bottom-right)
     val glowA: Float
 ) {
     // Kept for the few places that draw their own wells (charts, switch tracks)
-    val insetTop: Color get() = dark.copy(alpha = 1f).let { base.mix(it, 0.35f) }
+    val insetTop: Color get() = well
     val insetBottom: Color get() = base
 }
 
-private fun Color.mix(other: Color, amount: Float): Color = Color(
-    red = red + (other.red - red) * amount,
-    green = green + (other.green - green) * amount,
-    blue = blue + (other.blue - blue) * amount,
-    alpha = 1f
-)
-
 val DarkNeu = NeuPalette(
     isDark = true,
-    base = Color(0xFF1A1E26),
-    light = Color(0xFF2A303B),
-    dark = Color(0xFF0B0D11),
+    base = Color(0xFF14181F),
+    surface = Color(0xFF1E232C),
+    sheen = Color(0xFF262C37),
+    shade = Color(0xFF171B22),
+    well = Color(0xFF0F1217),
+    light = Color(0x57363F4F),
+    dark = Color(0xE006080B),
     glowA = 0.35f
 )
 
 val LightNeu = NeuPalette(
     isDark = false,
     base = Color(0xFFE4E9EF),
-    light = Color(0xFFFFFFFF),
-    dark = Color(0xFFA7B2C2),
+    surface = Color(0xFFEDF1F6),
+    sheen = Color(0xFFF8FAFD),
+    shade = Color(0xFFDCE3EB),
+    well = Color(0xFFD6DDE6),
+    light = Color(0xCCFFFFFF),
+    dark = Color(0xD9A7B2C2),
     glowA = 0.2f
 )
 
@@ -110,12 +116,24 @@ fun Modifier.neuRaised(
         val path = shape.createOutline(size, layoutDirection, this).toAndroidPath()
         val offset = depth.toPx() * 0.45f
         val blur = depth.toPx() * 1.3f
+        val composePath = shape.createOutline(size, layoutDirection, this).toComposePath()
+        val sheen = Brush.linearGradient(
+            colors = listOf(n.sheen, n.surface, n.shade),
+            start = Offset.Zero,
+            end = Offset(size.width, size.height)
+        )
+        val rim = Brush.linearGradient(
+            colors = listOf(Color.White.copy(alpha = if (n.isDark) 0.10f else 0.7f), Color.Transparent, Color.Black.copy(alpha = if (n.isDark) 0.22f else 0.10f)),
+            start = Offset.Zero,
+            end = Offset(size.width, size.height)
+        )
+        val rimStroke = Stroke(width = 1.dp.toPx())
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         onDrawBehind {
             drawIntoCanvas { canvas ->
                 val c = canvas.nativeCanvas
                 paint.style = Paint.Style.FILL
-                paint.color = n.base.toArgb()
+                paint.color = n.surface.toArgb()
                 if (SoftShadowsSupported) {
                     paint.setShadowLayer(blur, offset, offset, n.dark.toArgb())
                     c.drawPath(path, paint)
@@ -125,6 +143,9 @@ fun Modifier.neuRaised(
                 }
                 c.drawPath(path, paint)
             }
+            // The faint shine across the surface, and a thin lit edge
+            drawPath(composePath, sheen)
+            drawPath(composePath, rim, style = rimStroke)
         }
     }
 }
@@ -161,7 +182,7 @@ fun Modifier.neuInset(
         }
         darkPaint.color = n.dark.toArgb()
         lightPaint.color = n.light.toArgb()
-        fill.color = n.base.toArgb()
+        fill.color = n.well.toArgb()
         val paintShadows: (android.graphics.Canvas) -> Unit = { c ->
             if (SoftShadowsSupported) {
                 c.drawPath(darkFrame, darkPaint)
@@ -194,10 +215,9 @@ fun Modifier.neuInset(
 fun Modifier.holoBorder(shape: Shape, width: Dp = 1.dp, alpha: Float = 0.9f): Modifier =
     this.border(width, Holo.diagonal(alpha), shape)
 
-// A raised neumorphic surface with a faint holographic tint (primary buttons, the Custom tile).
-// There is no outer glow: the tint stays soft and the depth comes from the shadows.
+// Primary buttons: a dark raised surface with a thin holographic outline, like the active tab
 @SuppressLint("UnnecessaryComposedModifier")
 fun Modifier.holoFill(shape: Shape, glow: Dp = 12.dp): Modifier =
     this
         .neuRaised(shape, (glow.value * 0.5f).dp)
-        .background(Holo.diagonal(0.17f), shape)
+        .holoBorder(shape, 1.dp, 0.9f)

@@ -1,4 +1,4 @@
-package com.astrix.badge.ui.budgets
+package com.astrix.badge.ui.plan
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -24,7 +24,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,6 +54,7 @@ import com.astrix.badge.ui.components.InsetPill
 import com.astrix.badge.ui.components.LocalSelection
 import com.astrix.badge.ui.components.NeuCheckbox
 import com.astrix.badge.ui.components.NeuChip
+import com.astrix.badge.ui.components.OutlinedTextField
 import com.astrix.badge.ui.components.clearFocusOnTap
 import com.astrix.badge.ui.components.liquid.LiquidBackground
 import com.astrix.badge.ui.onboarding.LocalTourTargets

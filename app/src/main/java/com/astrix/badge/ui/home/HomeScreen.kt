@@ -61,7 +61,6 @@ import com.astrix.badge.data.util.display
 import com.astrix.badge.data.util.formatTime
 import com.astrix.badge.data.util.money
 import com.astrix.badge.data.util.startOfDay
-import com.astrix.badge.ui.budgets.DueSection
 import com.astrix.badge.ui.components.EditExpenseDialog
 import com.astrix.badge.ui.components.ExpenseRow
 import com.astrix.badge.ui.components.HoloButton
@@ -75,6 +74,7 @@ import com.astrix.badge.ui.components.pressScale
 import com.astrix.badge.ui.onboarding.LocalTourTargets
 import com.astrix.badge.ui.onboarding.TourTarget
 import com.astrix.badge.ui.onboarding.tourTarget
+import com.astrix.badge.ui.plan.DueSection
 import com.astrix.badge.ui.theme.Holo
 import com.astrix.badge.ui.theme.holoFill
 import com.astrix.badge.ui.theme.neuInset

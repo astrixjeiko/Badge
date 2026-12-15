@@ -17,11 +17,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -49,7 +52,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -74,7 +79,6 @@ import com.astrix.badge.data.local.Recurring
 import com.astrix.badge.data.util.CurrencyStore
 import com.astrix.badge.data.util.DateRange
 import com.astrix.badge.data.util.HistoryFilter
-import com.astrix.badge.ui.budgets.PlanScreen
 import com.astrix.badge.ui.components.BadgeNavBar
 import com.astrix.badge.ui.components.GoogleSignInButton
 import com.astrix.badge.ui.components.LocalSelection
@@ -98,6 +102,7 @@ import com.astrix.badge.ui.onboarding.TourTarget
 import com.astrix.badge.ui.onboarding.TourTargets
 import com.astrix.badge.ui.onboarding.WelcomeScreen
 import com.astrix.badge.ui.onboarding.tourTarget
+import com.astrix.badge.ui.plan.PlanScreen
 import com.astrix.badge.ui.settings.SettingsScreen
 import com.astrix.badge.ui.theme.BadgeTheme
 import com.astrix.badge.ui.viewmodel.BadgeViewModel
@@ -387,6 +392,19 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
                     }
 
                     }
+
+                    // The content fades out above the bottom bar instead of being cut off
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(24.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, MaterialTheme.colorScheme.background)
+                                )
+                            )
+                    )
 
                     AnimatedVisibility(
                         visible = showStats,

@@ -1,4 +1,4 @@
-package com.astrix.badge.ui.budgets
+package com.astrix.badge.ui.plan
 
 import android.Manifest
 import android.content.Context
@@ -32,7 +32,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -72,6 +71,7 @@ import com.astrix.badge.ui.components.LocalTopInset
 import com.astrix.badge.ui.components.NeuCard
 import com.astrix.badge.ui.components.NeuSegmented
 import com.astrix.badge.ui.components.NeuSwitch
+import com.astrix.badge.ui.components.OutlinedTextField
 import com.astrix.badge.ui.components.ScreenHeader
 import com.astrix.badge.ui.components.clearFocusOnTap
 import com.astrix.badge.ui.onboarding.LocalTourTargets

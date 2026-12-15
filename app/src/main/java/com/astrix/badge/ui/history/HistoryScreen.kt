@@ -1,5 +1,10 @@
 package com.astrix.badge.ui.history
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -100,6 +105,23 @@ fun HistoryScreen(vm: BadgeViewModel, onDelete: (Expense) -> Unit) {
     var showRangePicker by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
+    // The search and filters tuck away while scrolling down and return when scrolling up,
+    // so the list gets the whole screen
+    var showFilters by remember { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        var lastIndex = 0
+        var lastOffset = 0
+        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
+            .collect { (index, offset) ->
+                val delta = if (index != lastIndex) (index - lastIndex) * 10_000 else offset - lastOffset
+                if (index == 0 && offset < 24) showFilters = true
+                else if (delta > 30) showFilters = false
+                else if (delta < -30) showFilters = true
+                lastIndex = index
+                lastOffset = offset
+            }
+    }
+
     LaunchedEffect(queryText) {
         delay(250.milliseconds)
         vm.updateFilter { it.copy(query = queryText) }
@@ -148,6 +170,11 @@ fun HistoryScreen(vm: BadgeViewModel, onDelete: (Expense) -> Unit) {
                     InsetPill(count.toString() + (if (count == 1) " entry" else " entries") + " · " + money(total))
                 }
             )
+            AnimatedVisibility(
+                visible = showFilters,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     NeuSearchField(
@@ -225,6 +252,7 @@ fun HistoryScreen(vm: BadgeViewModel, onDelete: (Expense) -> Unit) {
                         )
                     }
                 }
+            }
             }
         }
 

@@ -51,13 +51,10 @@ import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,7 +76,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -91,6 +87,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
@@ -146,6 +143,8 @@ import com.astrix.badge.ui.components.NeuButton
 import com.astrix.badge.ui.components.NeuCard
 import com.astrix.badge.ui.components.NeuRadio
 import com.astrix.badge.ui.components.NeuSwitch
+import com.astrix.badge.ui.components.OutlinedTextField
+import com.astrix.badge.ui.components.RowActionButton
 import com.astrix.badge.ui.components.ScreenHeader
 import com.astrix.badge.ui.components.SettingsCard
 import com.astrix.badge.ui.components.emoji.EmojiPickerDialog
@@ -231,7 +230,7 @@ fun SettingsScreen(
     LazyColumn(
         modifier = Modifier.weight(1f),
         state = listState,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Account
@@ -316,7 +315,7 @@ fun SettingsScreen(
                 }
 
                 SettingsDivider()
-                ExpandableCard("Quick-Tap Presets", btnsOpen, toggleBtns, grouped = true, subtitle = buttons.size.toString() + " buttons") {
+                ExpandableCard("Quick Add Presets", btnsOpen, toggleBtns, grouped = true, subtitle = buttons.size.toString() + " buttons") {
                     ReorderColumn(
                         items = btnOrder,
                         keyOf = { it.id },
@@ -451,13 +450,21 @@ private fun CategoryRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         dragHandle()
-        Text(category.display(), modifier = Modifier.weight(1f))
-        IconButton(onClick = onEdit) {
-            Icon(Icons.Default.Edit, contentDescription = "Edit")
+        Box(Modifier.size(38.dp).neuRaised(CircleShape, 4.dp), contentAlignment = Alignment.Center) {
+            Text(category.icon.ifBlank { "•" }, fontSize = 18.sp)
         }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Default.Delete, contentDescription = "Delete")
-        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            category.name,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        RowActionButton(Icons.Default.Edit, "Edit", onEdit)
+        Spacer(Modifier.width(8.dp))
+        RowActionButton(Icons.Default.Delete, "Delete", onDelete)
     }
 }
 
@@ -474,12 +481,9 @@ private fun AccountRow(
     ) {
         dragHandle()
         Box(Modifier.weight(1f)) { AccountPill(account) }
-        IconButton(onClick = onEdit) {
-            Icon(Icons.Default.Edit, contentDescription = "Edit")
-        }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Default.Delete, contentDescription = "Delete")
-        }
+        RowActionButton(Icons.Default.Edit, "Edit", onEdit)
+        Spacer(Modifier.width(8.dp))
+        RowActionButton(Icons.Default.Delete, "Delete", onDelete)
     }
 }
 
@@ -508,13 +512,13 @@ private fun AddCategoryRow(atLimit: Boolean, onAdd: (String, String) -> Unit) {
         )
         Spacer(Modifier.width(8.dp))
         Box(Modifier.height(56.dp), contentAlignment = Alignment.Center) {
-            Button(onClick = {
+            HoloButton(text = "Add", height = 48.dp, onClick = {
                 if (name.isNotBlank()) {
                     onAdd(name.trim(), icon)
                     name = ""
                     icon = ""
                 }
-            }) { Text("Add") }
+            })
         }
     }
 
@@ -552,14 +556,14 @@ private fun AddAccountRow(atLimit: Boolean, onAdd: (String, Int) -> Unit) {
         )
         Spacer(Modifier.width(8.dp))
         Box(Modifier.height(56.dp), contentAlignment = Alignment.Center) {
-            Button(onClick = {
+            HoloButton(text = "Add", height = 48.dp, onClick = {
                 if (name.isNotBlank()) {
                     onAdd(name.trim(), color)
                     name = ""
                     colorIndex = (colorIndex + 1) % ACCOUNT_COLORS.size
                     color = ACCOUNT_COLORS[colorIndex]
                 }
-            }) { Text("Add") }
+            })
         }
     }
 
@@ -583,19 +587,37 @@ private fun QuickButtonRow(
     onDelete: () -> Unit
 ) {
     Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
+        Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         dragHandle()
-        Column(Modifier.weight(1f)) {
-            Text(button.label + ": " + money(button.amount))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    button.label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    money(button.amount),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     categoryText,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 if (account != null) {
                     Spacer(Modifier.width(6.dp))
@@ -603,12 +625,9 @@ private fun QuickButtonRow(
                 }
             }
         }
-        IconButton(onClick = onEdit) {
-            Icon(Icons.Default.Edit, contentDescription = "Edit")
-        }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Default.Delete, contentDescription = "Delete")
-        }
+        RowActionButton(Icons.Default.Edit, "Edit", onEdit)
+        Spacer(Modifier.width(8.dp))
+        RowActionButton(Icons.Default.Delete, "Delete", onDelete)
     }
 }
 
@@ -646,14 +665,14 @@ private fun AddQuickButtonForm(
                 AmountField(amount, { amount = it }, Modifier.weight(1f))
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.height(56.dp), contentAlignment = Alignment.Center) {
-                    Button(onClick = {
+                    HoloButton(text = "Add", height = 48.dp, onClick = {
                         val a = amount.toDoubleOrNull()
                         if (label.isNotBlank() && a != null && a > 0) {
                             onAdd(label.trim(), a, cat, acc)
                             label = ""
                             amount = ""
                         }
-                    }) { Text("Add") }
+                    })
                 }
             }
         }
@@ -1366,7 +1385,8 @@ private fun AboutSection() {
             "Badge v" + Updates.currentVersion(context) + " · ©2026 " + CREDITS_NAME,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 20.dp)
         )
     }
 }
@@ -1462,19 +1482,19 @@ private fun <T> ReorderColumn(
     val latestItems by rememberUpdatedState(items)
     val latestMove by rememberUpdatedState(onMove)
     val latestDrop by rememberUpdatedState(onDrop)
-    val gapPx = with(LocalDensity.current) { 8.dp.toPx() }
-    val shape = RoundedCornerShape(12.dp)
+    val gapPx = with(LocalDensity.current) { 14.dp.toPx() }
+    val shape = RoundedCornerShape(18.dp)
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(vertical = 4.dp)) {
         items.forEach { item ->
             val k = keyOf(item)
             key(k) {
                 val isDragged = dragged == k
                 val handle: @Composable () -> Unit = {
-                    Icon(
-                        Icons.Default.DragHandle,
-                        contentDescription = "Reorder",
+                    Box(
                         modifier = Modifier
+                            .size(38.dp)
+                            .neuInset(CircleShape)
                             .pointerInput(k) {
                                 detectDragGestures(
                                     onDragStart = { dragged = k; offset = 0f },
@@ -1506,18 +1526,31 @@ private fun <T> ReorderColumn(
                                     onDragCancel = { dragged = null; offset = 0f; latestDrop() }
                                 )
                             }
-                            .padding(12.dp)
-                    )
+                            ,
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.DragHandle,
+                            contentDescription = "Reorder",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
+                // Each item is a raised card; the one being dragged lifts higher and grows a little
+                val lift by animateFloatAsState(if (isDragged) 1f else 0f, label = "drag-lift")
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .zIndex(if (isDragged) 1f else 0f)
-                        .graphicsLayer { translationY = if (isDragged) offset else 0f }
-                        .shadow(if (isDragged) 8.dp else 0.dp, shape)
-                        .background(MaterialTheme.colorScheme.surface, shape)
+                        .graphicsLayer {
+                            translationY = if (isDragged) offset else 0f
+                            scaleX = 1f + 0.02f * lift
+                            scaleY = 1f + 0.02f * lift
+                        }
                         .onSizeChanged { heights[k] = it.height }
-                        .padding(horizontal = 4.dp)
+                        .neuRaised(shape, (5f + 7f * lift).dp)
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) { row(item, handle) }
             }
         }

@@ -2,7 +2,6 @@
 
 package com.astrix.badge.ui.components
 
-import android.annotation.SuppressLint
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -33,6 +32,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -59,6 +60,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -66,6 +68,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.astrix.badge.ui.components.liquid.AnimationStore
 import com.astrix.badge.ui.theme.Holo
@@ -157,13 +160,21 @@ fun HoloButton(
     icon: ImageVector? = null
 ) {
     val shape = RoundedCornerShape(height / 2)
+    val source = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.4f)
+            .pressScale(source, 0.97f)
             .height(height)
             .holoFill(shape)
             .clip(shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = source,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            )
             .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -244,7 +255,6 @@ fun NeuChip(
 }
 
 // The tab switch: a sunken well with one raised pill that slides to the chosen option
-@SuppressLint("UseOfNonLambdaOffsetOverload")
 @Composable
 fun NeuSegmented(
     options: List<String>,
@@ -270,7 +280,7 @@ fun NeuSegmented(
             if (selected >= 0) {
                 Box(
                     Modifier
-                        .offset(x = offset)
+                        .offset { IntOffset(offset.roundToPx(), 0) }
                         .width(segment)
                         .fillMaxHeight()
                         .neuRaised(outer, 5.dp)
@@ -354,7 +364,6 @@ fun ScreenHeader(
 }
 
 // The bottom navigation: a sunken bar, the open tab is a raised pill that slides between tabs
-@SuppressLint("UseOfNonLambdaOffsetOverload")
 @Composable
 fun BadgeNavBar(
     items: List<Pair<String, ImageVector>>,
@@ -383,7 +392,7 @@ fun BadgeNavBar(
             )
             Box(
                 Modifier
-                    .offset(x = offset)
+                    .offset { IntOffset(offset.roundToPx(), 0) }
                     .width(pillWidth)
                     .fillMaxHeight()
                     .neuRaised(pill, 7.dp)
@@ -429,13 +438,13 @@ fun NeuSearchField(
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(50)
-    androidx.compose.foundation.text.BasicTextField(
+    BasicTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.height(48.dp),
         singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         decorationBox = { inner ->
             Row(
                 Modifier.fillMaxSize().neuInset(shape).padding(horizontal = 16.dp),
@@ -499,7 +508,7 @@ fun NeuButton(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)) {
                 content()
             }
@@ -538,7 +547,6 @@ fun Card(
 
 
 // A neumorphic switch: a sunken track and a raised thumb that slides across
-@SuppressLint("UseOfNonLambdaOffsetOverload")
 @Composable
 fun NeuSwitch(
     checked: Boolean,
@@ -573,7 +581,7 @@ fun NeuSwitch(
     ) {
         Box(
             Modifier
-                .offset(x = offset)
+                .offset { IntOffset(offset.roundToPx(), 0) }
                 .size(24.dp)
                 .neuRaised(CircleShape, 5.dp),
             contentAlignment = Alignment.Center
@@ -626,7 +634,7 @@ fun NeuCheckbox(
 
 // A neumorphic radio button: raised when off, pressed in with a teal dot when chosen
 @Composable
-fun NeuRadio(selected: Boolean, enabled: Boolean = true, @SuppressLint("ModifierParameter") modifier: Modifier = Modifier) {
+fun NeuRadio(selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Box(
         modifier
             .alpha(if (enabled) 1f else 0.45f)
@@ -638,4 +646,89 @@ fun NeuRadio(selected: Boolean, enabled: Boolean = true, @SuppressLint("Modifier
             Box(Modifier.size(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
         }
     }
+}
+
+
+// Every text field in the app is a sunken neumorphic field. The label shows as a hint when the
+// field is empty and moves above the text once something is typed.
+@Composable
+fun OutlinedTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    label: (@Composable () -> Unit)? = null,
+    placeholder: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    supportingText: (@Composable () -> Unit)? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    singleLine: Boolean = false
+) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(modifier) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .neuInset(RoundedCornerShape(18.dp))
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (leadingIcon != null) {
+                leadingIcon()
+                Spacer(Modifier.width(10.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                if (value.isNotEmpty() && label != null) {
+                    CompositionLocalProvider(LocalContentColor provides muted) {
+                        ProvideTextStyle(MaterialTheme.typography.labelSmall) { label() }
+                    }
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = singleLine,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = keyboardOptions,
+                    modifier = Modifier.fillMaxWidth(),
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (value.isEmpty()) {
+                                CompositionLocalProvider(LocalContentColor provides muted.copy(alpha = 0.75f)) {
+                                    ProvideTextStyle(MaterialTheme.typography.bodyLarge) {
+                                        (placeholder ?: label)?.invoke()
+                                    }
+                                }
+                            }
+                            inner()
+                        }
+                    }
+                )
+            }
+            if (trailingIcon != null) {
+                Spacer(Modifier.width(10.dp))
+                trailingIcon()
+            }
+        }
+        if (supportingText != null) {
+            Box(Modifier.padding(start = 16.dp, top = 4.dp)) {
+                CompositionLocalProvider(LocalContentColor provides muted) {
+                    ProvideTextStyle(MaterialTheme.typography.bodySmall) { supportingText() }
+                }
+            }
+        }
+    }
+}
+
+// The grip, edit and delete buttons used in the Customize lists
+@Composable
+fun RowActionButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    NeuIconButton(
+        icon,
+        description,
+        onClick,
+        size = 36.dp,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
