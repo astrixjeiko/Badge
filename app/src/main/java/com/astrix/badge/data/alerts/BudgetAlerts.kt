@@ -51,9 +51,7 @@ object BudgetAlerts {
 
     @SuppressLint("MissingPermission")
     fun show(context: Context, budget: Budget, name: String, spent: Double) {
-        if (!canPost(context)) return
         CurrencyStore.load(context)
-        ensureChannel(context)
 
         val whenText = when (budget.period) {
             "DAY" -> "today"
@@ -61,8 +59,17 @@ object BudgetAlerts {
             "YEAR" -> "this year"
             else -> "this month"
         }
+        val title = "Over budget: $name"
+        val text = "You've spent " + money(spent) + " of your " + money(budget.limitAmount) +
+                " limit " + whenText + "."
 
-        // Tapping the notification opens the app on the Budgets tab
+        // Kept for the bell on Home, even if device notifications are switched off
+        NotificationLog.add(context, NoticeType.BUDGET, title, text, budget.id)
+
+        if (!canPost(context)) return
+        ensureChannel(context)
+
+        // Tapping the notification opens the app on the Plan tab
         val openBudgets = PendingIntent.getActivity(
             context, ID_BASE + budget.id.toInt(),
             Intent(context, MainActivity::class.java)
@@ -73,11 +80,8 @@ object BudgetAlerts {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Over budget: $name")
-            .setContentText(
-                "You've spent " + money(spent) + " of your " + money(budget.limitAmount) +
-                        " limit " + whenText + "."
-            )
+            .setContentTitle(title)
+            .setContentText(text)
             .setContentIntent(openBudgets)
             .setAutoCancel(true)
             .build()

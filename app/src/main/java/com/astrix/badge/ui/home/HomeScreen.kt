@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.astrix.badge.data.alerts.NotificationLog
 import com.astrix.badge.data.local.Budget
 import com.astrix.badge.data.local.CategoryTotal
 import com.astrix.badge.data.local.Expense
@@ -301,7 +302,7 @@ fun HomeScreen(
     vm: BadgeViewModel,
     onSeeAll: () -> Unit,
     onOpenCustom: () -> Unit,
-    onOpenRecurring: () -> Unit,
+    onOpenNotices: () -> Unit,
     onDelete: (Expense) -> Unit
 ) {
     val recent by vm.recent.collectAsState()
@@ -318,6 +319,8 @@ fun HomeScreen(
     val reference by vm.dailyReference.collectAsState()
     val budgets by vm.budgets.collectAsState()
     val resumes by vm.resumes.collectAsState()
+    val notices by NotificationLog.items.collectAsState()
+    val unread = notices.count { !it.read }
     val dueOffset = if (due.isNotEmpty()) 1 else 0
 
     // Spent, limit and how full the card is, for Daily, Weekly and Monthly
@@ -371,8 +374,8 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Box {
-                    NeuIconButton(Icons.Default.Notifications, "Recurring expenses", onOpenRecurring)
-                    if (due.isNotEmpty()) {
+                    NeuIconButton(Icons.Default.Notifications, "Notifications", onOpenNotices)
+                    if (unread > 0) {
                         Box(
                             Modifier
                                 .align(Alignment.TopEnd)
@@ -382,7 +385,7 @@ fun HomeScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                due.size.coerceAtMost(9).toString(),
+                                unread.coerceAtMost(9).toString(),
                                 color = MaterialTheme.colorScheme.onError,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold

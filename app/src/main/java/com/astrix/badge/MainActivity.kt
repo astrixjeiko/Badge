@@ -65,6 +65,7 @@ import com.astrix.badge.data.account.GoogleAccountStore
 import com.astrix.badge.data.account.googleErrorMessage
 import com.astrix.badge.data.account.linkGoogleAccount
 import com.astrix.badge.data.alerts.BudgetAlerts
+import com.astrix.badge.data.alerts.NotificationLog
 import com.astrix.badge.data.backup.DriveBackup
 import com.astrix.badge.data.backup.parseDriveTime
 import com.astrix.badge.data.backup.rememberDriveRunner
@@ -94,6 +95,7 @@ import com.astrix.badge.ui.components.plural
 import com.astrix.badge.ui.history.HistoryScreen
 import com.astrix.badge.ui.home.CustomExpenseSheet
 import com.astrix.badge.ui.home.HomeScreen
+import com.astrix.badge.ui.home.NotificationPopup
 import com.astrix.badge.ui.insights.InsightsScreen
 import com.astrix.badge.ui.insights.StatisticsScreen
 import com.astrix.badge.ui.onboarding.LocalTourTargets
@@ -121,6 +123,7 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         CurrencyStore.load(this)
+        NotificationLog.load(this)
         AnimationStore.load(this)
         GoogleAccountStore.load(this)
         scheduleRecurringChecks(this)
@@ -144,6 +147,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = viewModel()) {
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
+    var showNotices by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -352,7 +356,7 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
                                     vm,
                                     onSeeAll = { tab = 2 },
                                     onOpenCustom = { showCustom = true },
-                                    onOpenRecurring = { tab = 3 },
+                                    onOpenNotices = { showNotices = true },
                                     onDelete = deleteWithUndo
                                 )
                                 1 -> InsightsScreen(
@@ -432,6 +436,18 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
                 )
             }
             CustomExpenseSheet(visible = showCustom, vm = vm, onDismiss = { showCustom = false })
+            NotificationPopup(
+                visible = showNotices,
+                onDismiss = {
+                    showNotices = false
+                    NotificationLog.markAllRead()
+                },
+                onOpen = { notice ->
+                    NotificationLog.markRead(notice.id)
+                    showNotices = false
+                    tab = 3
+                }
+            )
             AnimatedVisibility(
                 visible = showTour && !showWelcome,
                 modifier = Modifier.fillMaxSize(),

@@ -102,6 +102,7 @@ import com.astrix.badge.data.account.LinkedAccount
 import com.astrix.badge.data.account.googleErrorMessage
 import com.astrix.badge.data.account.linkGoogleAccount
 import com.astrix.badge.data.account.unlinkGoogleAccount
+import com.astrix.badge.data.alerts.ReminderPrefs
 import com.astrix.badge.data.alerts.rememberNotificationEnabler
 import com.astrix.badge.data.backup.DRIVE_FILE_SCOPE
 import com.astrix.badge.data.backup.DriveBackup
@@ -141,6 +142,7 @@ import com.astrix.badge.ui.components.HoloButton
 import com.astrix.badge.ui.components.LocalTopInset
 import com.astrix.badge.ui.components.NeuButton
 import com.astrix.badge.ui.components.NeuCard
+import com.astrix.badge.ui.components.NeuChip
 import com.astrix.badge.ui.components.NeuRadio
 import com.astrix.badge.ui.components.NeuSwitch
 import com.astrix.badge.ui.components.OutlinedTextField
@@ -222,7 +224,7 @@ fun SettingsScreen(
     }
 
     val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = if (vm.showTour.collectAsState().value) 8 else 0
+        initialFirstVisibleItemIndex = if (vm.showTour.collectAsState().value) 9 else 0
     )
 
     Column(Modifier.fillMaxSize().padding(top = LocalTopInset.current)) {
@@ -256,6 +258,7 @@ fun SettingsScreen(
         }
 
         // Customize
+        item(key = "recurring-reminders") { SettingsCard { RecurringReminderSetting(vm) } }
         item(key = "label-customize") { SectionLabel("Customize") }
 
         item(key = "customize") {
@@ -719,6 +722,77 @@ private fun BudgetAlertsToggle(vm: BadgeViewModel) {
             Spacer(Modifier.height(4.dp))
             Text(
                 "Notifications are off for Badge, so alerts can't appear.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            TextButton(onClick = turnOn) { Text("Turn on notifications") }
+        }
+    }
+}
+
+@Composable
+private fun RecurringReminderSetting(vm: BadgeViewModel) {
+    val context = LocalContext.current
+    val resumes by vm.resumes.collectAsState()
+    var days by remember { mutableIntStateOf(ReminderPrefs.days(context)) }
+    var lastChoice by remember { mutableIntStateOf(if (days > 0) days else 1) }
+    val notificationsOn = remember(resumes) {
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+    val turnOn = rememberNotificationEnabler { vm.refreshPeriods() }
+
+    Column {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Recurring reminders", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Get a heads-up before a recurring expense is due. It also shows in the bell on Home.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            NeuSwitch(
+                checked = days > 0,
+                onCheckedChange = { on ->
+                    days = if (on) lastChoice else 0
+                    ReminderPrefs.setDays(context, days)
+                    if (on && !notificationsOn) turnOn()
+                }
+            )
+        }
+        if (days > 0) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                listOf(1 to "1 day before", 2 to "2 days before", 3 to "3 days before", 7 to "1 week before").forEach { (d, label) ->
+                    NeuChip(
+                        label = label,
+                        selected = days == d,
+                        onClick = {
+                            days = d
+                            lastChoice = d
+                            ReminderPrefs.setDays(context, d)
+                        }
+                    )
+                }
+            }
+            Text(
+                "Reminders arrive around 9:00 AM.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (days > 0 && !notificationsOn) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Notifications are off for Badge, so reminders will only show in the bell.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
