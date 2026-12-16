@@ -1494,7 +1494,6 @@ private fun <T> ReorderColumn(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .neuInset(CircleShape)
                             .pointerInput(k) {
                                 detectDragGestures(
                                     onDragStart = { dragged = k; offset = 0f },

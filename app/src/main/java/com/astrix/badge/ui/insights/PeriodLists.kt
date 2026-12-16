@@ -30,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -72,10 +72,14 @@ import com.astrix.badge.data.util.display
 import com.astrix.badge.data.util.money
 import com.astrix.badge.ui.components.Card
 import com.astrix.badge.ui.components.CategoryChips
+import com.astrix.badge.ui.components.NeuChip
 import com.astrix.badge.ui.components.NeuIconButton
 import com.astrix.badge.ui.components.NeuRadio
 import com.astrix.badge.ui.components.ScreenBackground
 import com.astrix.badge.ui.components.plural
+import com.astrix.badge.ui.theme.Holo
+import com.astrix.badge.ui.theme.LocalNeu
+import com.astrix.badge.ui.theme.neuInset
 import com.astrix.badge.ui.viewmodel.BadgeViewModel
 import java.time.LocalDate
 import java.time.Month
@@ -347,7 +351,7 @@ fun PeriodListScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .height(64.dp)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -361,7 +365,8 @@ fun PeriodListScreen(
                 Spacer(Modifier.width(12.dp))
                 Text(
                     if (years) "Spending by year" else "Spending by month",
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
@@ -453,19 +458,21 @@ private fun SummaryCard(complete: List<PeriodSummary>, unit: String) {
     val lowest = complete.minByOrNull { it.total } ?: return
     val average = complete.sumOf { it.total } / complete.size
 
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SummaryItem("Highest", highest.title, money(highest.total), Modifier.weight(1f))
-            SummaryItem("Lowest", lowest.title, money(lowest.total), Modifier.weight(1f))
-            SummaryItem("Average", "per $unit", money(average), Modifier.weight(1f))
-        }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SummaryItem("Highest", highest.title, money(highest.total), Modifier.weight(1f))
+        SummaryItem("Lowest", lowest.title, money(lowest.total), Modifier.weight(1f))
+        SummaryItem("Average", "per $unit", money(average), Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun SummaryItem(label: String, caption: String, amount: String, modifier: Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier) {
+    Column(
+        modifier
+            .neuInset(RoundedCornerShape(20.dp))
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+    ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = muted)
         Text(
             amount,
@@ -489,17 +496,15 @@ private fun SummaryItem(label: String, caption: String, amount: String, modifier
 private fun PeriodTag(text: String) {
     val scheme = MaterialTheme.colorScheme
     val high = text == "Highest"
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = if (high) scheme.errorContainer else scheme.primaryContainer
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (high) scheme.onErrorContainer else scheme.onPrimaryContainer,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-        )
-    }
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        color = if (high) scheme.error else scheme.primary,
+        modifier = Modifier
+            .neuInset(RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    )
 }
 
 // The slices for a donut: category split normally, "this category vs the rest" when filtered
@@ -583,7 +588,7 @@ private fun MonthCard(
 
             if (!filtered) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onViewExpenses) { Text("View expenses") }
+                    NeuChip("View expenses", false, onViewExpenses)
                 }
             }
         }
@@ -696,8 +701,9 @@ private fun YearCard(
 
             if (!filtered) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onExport) { Text("Export") }
-                    TextButton(onClick = onViewExpenses) { Text("View expenses") }
+                    NeuChip("Export", false, onExport)
+                    Spacer(Modifier.width(8.dp))
+                    NeuChip("View expenses", false, onViewExpenses)
                 }
             }
         }
@@ -765,17 +771,25 @@ private fun MonthStrip(months: List<MonthBar>) {
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(44.dp),
+                        .height(48.dp)
+                        .neuInset(RoundedCornerShape(50))
+                        .clip(RoundedCornerShape(50)),
                     contentAlignment = Alignment.BottomCenter
                 ) {
-                    val fraction = if (m.total > 0) (m.total / max).toFloat().coerceIn(0.06f, 1f) else 0.04f
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .fillMaxHeight(fraction)
-                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                            .background(if (m.total > 0) scheme.primary else scheme.onSurface.copy(alpha = 0.08f))
-                    )
+                    if (m.total > 0) {
+                        val fraction = (m.total / max).toFloat().coerceIn(0.1f, 1f)
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(fraction)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Holo.iridescent[3], Holo.iridescent[1], Holo.iridescent[2])
+                                    )
+                                )
+                        )
+                    }
                 }
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -792,11 +806,22 @@ private fun MonthStrip(months: List<MonthBar>) {
 @Composable
 private fun MiniDonut(segments: List<DonutSegment>, diameter: Dp) {
     val sum = segments.sumOf { it.amount }.coerceAtLeast(0.01)
+    val neu = LocalNeu.current
 
     Canvas(Modifier.size(diameter)) {
         val strokeWidth = diameter.toPx() * 0.16f
         val inset = strokeWidth / 2
         val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+        // The well the ring sits in
+        drawArc(
+            brush = Brush.linearGradient(listOf(neu.insetTop, neu.insetBottom)),
+            startAngle = 0f,
+            sweepAngle = 360f,
+            useCenter = false,
+            topLeft = Offset(inset, inset),
+            size = arcSize,
+            style = Stroke(width = strokeWidth + 3.dp.toPx())
+        )
         val gap = if (segments.size > 1) 2f else 0f
         var startAngle = -90f
         segments.forEach { segment ->

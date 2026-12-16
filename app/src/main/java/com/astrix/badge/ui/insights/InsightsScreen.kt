@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.astrix.badge.data.util.money
 import com.astrix.badge.ui.components.InsetPill
 import com.astrix.badge.ui.components.LocalTopInset
+import com.astrix.badge.ui.components.NeuButton
 import com.astrix.badge.ui.components.NeuCard
 import com.astrix.badge.ui.components.NeuSegmented
 import com.astrix.badge.ui.components.ScreenHeader
@@ -157,9 +160,13 @@ fun InsightsScreen(
                         Spacer(Modifier.height(14.dp))
                         CompareLine(stats.total, state.prevTotal, range.prevName)
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onSeeAll) { Text("See all statistics") }
+                    Spacer(Modifier.height(10.dp))
+                    NeuButton(onClick = onSeeAll, modifier = Modifier.fillMaxWidth()) {
+                        Text("See all statistics")
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
+                    Spacer(Modifier.height(10.dp))
                 }
             }
         }

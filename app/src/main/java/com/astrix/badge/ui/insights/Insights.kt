@@ -7,8 +7,10 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -20,6 +22,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.astrix.badge.data.local.Category
 import com.astrix.badge.data.local.CategoryTotal
@@ -28,6 +31,7 @@ import com.astrix.badge.data.local.RangeStats
 import com.astrix.badge.data.local.WeekdayTotal
 import com.astrix.badge.data.util.display
 import com.astrix.badge.ui.components.liquid.AnimationStore
+import com.astrix.badge.ui.theme.neuInset
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -191,34 +195,41 @@ internal fun weekdayName(sqliteWeekday: Int): String {
 fun CompareLine(total: Double, prevTotal: Double, prevName: String) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val diff = total - prevTotal
-    when {
-        prevTotal <= 0.0 -> Text(
-            "Nothing to compare with $prevName.",
-            style = MaterialTheme.typography.bodySmall,
-            color = muted
-        )
-        abs(diff) < 0.005 -> Text(
-            "Same as $prevName.",
-            style = MaterialTheme.typography.bodySmall,
-            color = muted
-        )
-        else -> {
-            val less = diff < 0
-            val percent = (abs(diff) / prevTotal * 100).roundToInt()
-            // Spending less is good news (teal), spending more is a warning (red)
-            val color = if (less) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier
+            .neuInset(shape)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        when {
+            prevTotal <= 0.0 -> Text(
+                "Nothing to compare with $prevName.",
+                style = MaterialTheme.typography.bodySmall,
+                color = muted
+            )
+            abs(diff) < 0.005 -> Text(
+                "Same as $prevName.",
+                style = MaterialTheme.typography.bodySmall,
+                color = muted
+            )
+            else -> {
+                val less = diff < 0
+                val percent = (abs(diff) / prevTotal * 100).roundToInt()
+                // Spending less is good news (teal), spending more is a warning (red)
+                val color = if (less) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                 Icon(
                     if (less) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
                     contentDescription = null,
                     tint = color,
                     modifier = Modifier.size(16.dp)
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     (if (percent == 0) "<1%" else "$percent%") +
-                            (if (less) " less" else " more") + " than " + prevName,
+                        (if (less) " less" else " more") + " than " + prevName,
                     style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
                     color = color
                 )
             }

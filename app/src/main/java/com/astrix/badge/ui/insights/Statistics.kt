@@ -6,7 +6,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,16 +23,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,7 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -69,11 +66,18 @@ import com.astrix.badge.data.util.HistoryFilter
 import com.astrix.badge.data.util.money
 import com.astrix.badge.ui.components.AccountPill
 import com.astrix.badge.ui.components.Card
+import com.astrix.badge.ui.components.InsetPill
+import com.astrix.badge.ui.components.NeuButton
+import com.astrix.badge.ui.components.NeuCard
 import com.astrix.badge.ui.components.NeuChip
 import com.astrix.badge.ui.components.NeuIconButton
+import com.astrix.badge.ui.components.NeuSegmented
 import com.astrix.badge.ui.components.ScreenBackground
 import com.astrix.badge.ui.components.liquid.AnimationStore
 import com.astrix.badge.ui.components.plural
+import com.astrix.badge.ui.theme.Holo
+import com.astrix.badge.ui.theme.LocalNeu
+import com.astrix.badge.ui.theme.neuInset
 import com.astrix.badge.ui.viewmodel.BadgeViewModel
 import java.time.Instant
 import java.time.LocalDate
@@ -149,7 +153,7 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .height(64.dp)
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -161,10 +165,16 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
                     modifier = Modifier.padding(start = 12.dp)
                 )
                 Spacer(Modifier.width(12.dp))
-                Text("Statistics", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Statistics",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { listMode = "months" }) { Text("Months") }
-                TextButton(onClick = { listMode = "years" }) { Text("Years") }
+                NeuChip("Months", false, { listMode = "months" })
+                Spacer(Modifier.width(8.dp))
+                NeuChip("Years", false, { listMode = "years" })
+                Spacer(Modifier.width(16.dp))
             }
 
             LazyColumn(
@@ -173,16 +183,16 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    val tabs = listOf(InsightPeriod.WEEK, InsightPeriod.MONTH, InsightPeriod.LAST_MONTH, InsightPeriod.YEAR)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (period == InsightPeriod.CUSTOM) {
-                            NeuChip(label = custom?.title ?: "Custom", selected = true, onClick = { })
+                            InsetPill(custom?.title ?: "Custom")
                         }
-                        InsightPeriod.entries.filter { it != InsightPeriod.CUSTOM }.forEach { p ->
-                            NeuChip(label = p.label, selected = period == p, onClick = { vm.setInsightPeriod(p) })
-                        }
+                        NeuSegmented(
+                            options = listOf("Week", "Month", "Last month", "Year"),
+                            selected = tabs.indexOf(period),
+                            onSelect = { vm.setInsightPeriod(tabs[it]) }
+                        )
                     }
                 }
 
@@ -208,10 +218,10 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
                             )
                             Text(
                                 money(shownTotal),
-                                style = MaterialTheme.typography.headlineSmall,
+                                style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            Spacer(Modifier.height(2.dp))
+                            Spacer(Modifier.height(10.dp))
                             CompareLine(stats.total, state.prevTotal, range.prevName)
                         }
                     }
@@ -243,7 +253,7 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
                             val categoryId = picked?.categoryId
                             if (categoryId != null) {
                                 Spacer(Modifier.height(8.dp))
-                                OutlinedButton(
+                                NeuButton(
                                     onClick = {
                                         vm.updateFilter {
                                             HistoryFilter(
@@ -368,10 +378,15 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
 @Composable
 private fun StatSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), content = content)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 6.dp)
+        )
+        Spacer(Modifier.height(10.dp))
+        NeuCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), depth = 10.dp) {
+            Column(Modifier.padding(18.dp), content = content)
         }
     }
 }
@@ -400,7 +415,8 @@ private fun StatDonut(
     val scheme = MaterialTheme.colorScheme
     val colors = rows.mapIndexed { index, row -> donutColor(index, row, scheme.onSurfaceVariant) }
     val sum = rows.sumOf { it.amount }.coerceAtLeast(0.01)
-    val ringWidth = 28.dp
+    val ringWidth = 24.dp
+    val neu = LocalNeu.current
     val currentSelected by rememberUpdatedState(selected)
     val currentOnSelect by rememberUpdatedState(onSelect)
 
@@ -434,22 +450,32 @@ private fun StatDonut(
             val stroke = ringWidth.toPx()
             val diameter = size.minDimension - stroke
             val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
-            val gap = if (rows.size > 1) 2f else 0f
+            val radius = diameter / 2f
+            // The well the ring sits in
+            drawCircle(
+                brush = Brush.linearGradient(listOf(neu.insetTop, neu.insetBottom)),
+                radius = radius,
+                center = Offset(size.width / 2f, size.height / 2f),
+                style = Stroke(width = stroke + 8.dp.toPx())
+            )
+            val capDeg = Math.toDegrees(((stroke / 2f) / radius).toDouble()).toFloat()
+            val gap = if (rows.size > 1) 5f else 0f
             var start = -90f
             rows.forEachIndexed { i, row ->
                 val sweep = (row.amount / sum * 360.0).toFloat()
                 // The ring sweeps in clockwise as `progress` goes from 0 to 1
                 val drawn = (progress * 360f - (start + 90f)).coerceIn(0f, sweep)
                 val alpha = if (currentSelected == null || currentSelected == i) 1f else 0.35f
-                if (drawn > gap) {
+                val inset = if (rows.size > 1) capDeg else 0f
+                if (drawn > gap + inset * 2f) {
                     drawArc(
                         color = colors[i].copy(alpha = alpha),
-                        startAngle = start + gap / 2f,
-                        sweepAngle = drawn - gap,
+                        startAngle = start + gap / 2f + inset,
+                        sweepAngle = drawn - gap - inset * 2f,
                         useCenter = false,
                         topLeft = topLeft,
                         size = Size(diameter, diameter),
-                        style = Stroke(width = stroke)
+                        style = Stroke(width = stroke, cap = StrokeCap.Round)
                     )
                 }
                 start += sweep
@@ -511,8 +537,8 @@ private fun DonutLegendRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) scheme.onSurface.copy(alpha = 0.08f) else Color.Transparent)
+            .then(if (selected) Modifier.neuInset(RoundedCornerShape(14.dp)) else Modifier)
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -654,7 +680,7 @@ private fun StatChart(
                     .fillMaxWidth()
                     .offset(y = -(chartHeight * fraction))
                     .height(1.dp)
-                    .background(scheme.onSurface.copy(alpha = 0.35f))
+                    .background(scheme.primary.copy(alpha = 0.6f))
             )
         }
     }
@@ -708,20 +734,26 @@ private fun StatBarColumn(
         else -> 0.5f
     }
 
+    val capsule = RoundedCornerShape(50)
     Box(
         modifier
             .fillMaxHeight()
-            .clip(RoundedCornerShape(4.dp))
+            .neuInset(capsule)
+            .clip(capsule)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.BottomCenter
     ) {
-        Box(Modifier.fillMaxSize().background(scheme.onSurface.copy(alpha = 0.04f)))
+        val level = shown.coerceIn(0f, 1f)
         Box(
             Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(shown.coerceIn(0f, 1f))
-                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                .background(scheme.primary.copy(alpha = alpha))
+                .fillMaxHeight(if (level > 0f) level.coerceAtLeast(0.05f) else 0f)
+                .clip(capsule)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Holo.iridescent[3], Holo.iridescent[1], Holo.iridescent[2]).map { it.copy(alpha = alpha) }
+                    )
+                )
         )
     }
 }
@@ -756,9 +788,10 @@ private fun StatAccounts(
     Box(
         Modifier
             .fillMaxWidth()
-            .height(16.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(scheme.onSurface.copy(alpha = 0.08f))
+            .height(22.dp)
+            .neuInset(RoundedCornerShape(50))
+            .padding(4.dp)
+            .clip(RoundedCornerShape(50))
     ) {
         Row(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()) {
             slices.forEach { slice ->
@@ -865,11 +898,22 @@ private fun StatProjection(period: InsightPeriod, state: InsightsState, budgets:
         val over = ratio > 1f
         val color = if (over) scheme.error else scheme.primary
         Spacer(Modifier.height(12.dp))
-        LinearProgressIndicator(
-            progress = { ratio.coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth(),
-            color = color
-        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(16.dp)
+                .neuInset(RoundedCornerShape(50))
+                .padding(3.dp)
+                .clip(RoundedCornerShape(50))
+        ) {
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(ratio.coerceIn(0.03f, 1f))
+                    .clip(RoundedCornerShape(50))
+                    .background(if (over) Brush.horizontalGradient(listOf(scheme.error.copy(alpha = 0.7f), scheme.error)) else Holo.horizontal())
+            )
+        }
         Spacer(Modifier.height(4.dp))
         Text(
             "Projected " + (ratio * 100).roundToInt() + "% of your " + unit + " budget of " + money(limit) + ".",
@@ -886,9 +930,8 @@ private class StatsTileData(val label: String, val value: String, val sub: Strin
 private fun StatsTile(tile: StatsTileData, modifier: Modifier) {
     Column(
         modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
-            .padding(12.dp)
+            .neuInset(RoundedCornerShape(20.dp))
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Text(
             tile.label,
