@@ -2,6 +2,7 @@
 
 package com.astrix.badge.ui.components
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -68,7 +69,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.astrix.badge.ui.components.liquid.AnimationStore
 import com.astrix.badge.ui.theme.Holo
@@ -86,7 +86,11 @@ val LocalTopInset = compositionLocalOf { 0.dp }
 
 // The page background: dark base with a holographic glow in the top-right corner
 @Composable
-fun ScreenBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun ScreenBackground(
+    modifier: Modifier = Modifier,
+    padTop: Boolean = false,
+    content: @Composable BoxScope.() -> Unit
+) {
     val neu = LocalNeu.current
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Canvas(Modifier.fillMaxSize()) {
@@ -120,7 +124,9 @@ fun ScreenBackground(modifier: Modifier = Modifier, content: @Composable BoxScop
             }
         }
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
-            content()
+            Box(Modifier.fillMaxSize().padding(top = if (padTop) LocalTopInset.current else 0.dp)) {
+                content()
+            }
         }
     }
 }
@@ -133,9 +139,14 @@ fun NeuCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val base = modifier.neuRaised(shape, depth).clip(shape)
+    val source = remember { MutableInteractionSource() }
+    val base = (if (onClick != null) modifier.pressScale(source, 0.985f) else modifier)
+        .neuRaised(shape, depth)
+        .clip(shape)
     Column(
-        modifier = if (onClick != null) base.clickable(role = Role.Button, onClick = onClick) else base,
+        modifier = if (onClick != null) {
+            base.clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
+        } else base,
         content = content
     )
 }
@@ -202,12 +213,14 @@ fun NeuIconButton(
     size: Dp = 44.dp,
     tint: Color = MaterialTheme.colorScheme.onSurface
 ) {
+    val source = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .size(size)
+            .pressScale(source, 0.92f)
             .neuRaised(CircleShape, 6.dp)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = description, tint = tint, modifier = Modifier.size(size * 0.5f))
@@ -255,6 +268,7 @@ fun NeuChip(
 }
 
 // The tab switch: a sunken well with one raised pill that slides to the chosen option
+@SuppressLint("UseOfNonLambdaOffsetOverload")
 @Composable
 fun NeuSegmented(
     options: List<String>,
@@ -280,7 +294,7 @@ fun NeuSegmented(
             if (selected >= 0) {
                 Box(
                     Modifier
-                        .offset { IntOffset(offset.roundToPx(), 0) }
+                        .offset(x = offset)
                         .width(segment)
                         .fillMaxHeight()
                         .neuRaised(outer, 5.dp)
@@ -364,6 +378,7 @@ fun ScreenHeader(
 }
 
 // The bottom navigation: a sunken bar, the open tab is a raised pill that slides between tabs
+@SuppressLint("UseOfNonLambdaOffsetOverload")
 @Composable
 fun BadgeNavBar(
     items: List<Pair<String, ImageVector>>,
@@ -373,27 +388,26 @@ fun BadgeNavBar(
     itemModifier: (String) -> Modifier = { Modifier }
 ) {
     val bar = RoundedCornerShape(32.dp)
-    val pill = RoundedCornerShape(24.dp)
+    val pill = RoundedCornerShape(26.dp)
     Box(
         modifier
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .fillMaxWidth()
             .neuInset(bar)
-            .padding(8.dp)
+            .padding(6.dp)
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(52.dp)) {
             val cell = maxWidth / items.size
-            val pillWidth = 58.dp
             val offset by animateDpAsState(
-                targetValue = cell * selected + (cell - pillWidth) / 2,
+                targetValue = cell * selected,
                 animationSpec = if (AnimationStore.enabled) spring(dampingRatio = 0.75f, stiffness = 380f) else snap(),
                 label = "nav-offset"
             )
             Box(
                 Modifier
-                    .offset { IntOffset(offset.roundToPx(), 0) }
-                    .width(pillWidth)
+                    .offset(x = offset)
+                    .width(cell)
                     .fillMaxHeight()
                     .neuRaised(pill, 7.dp)
                     .holoBorder(pill, 1.dp, 0.55f)
@@ -405,7 +419,7 @@ fun BadgeNavBar(
                         Box(
                             Modifier
                                 .then(itemModifier(label))
-                                .width(pillWidth)
+                                .width(cell)
                                 .fillMaxHeight()
                                 .clip(pill)
                                 .clickable(
@@ -547,6 +561,7 @@ fun Card(
 
 
 // A neumorphic switch: a sunken track and a raised thumb that slides across
+@SuppressLint("UseOfNonLambdaOffsetOverload")
 @Composable
 fun NeuSwitch(
     checked: Boolean,
@@ -581,7 +596,7 @@ fun NeuSwitch(
     ) {
         Box(
             Modifier
-                .offset { IntOffset(offset.roundToPx(), 0) }
+                .offset(x = offset)
                 .size(24.dp)
                 .neuRaised(CircleShape, 5.dp),
             contentAlignment = Alignment.Center
@@ -634,7 +649,7 @@ fun NeuCheckbox(
 
 // A neumorphic radio button: raised when off, pressed in with a teal dot when chosen
 @Composable
-fun NeuRadio(selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun NeuRadio(selected: Boolean, enabled: Boolean = true, @SuppressLint("ModifierParameter") modifier: Modifier = Modifier) {
     Box(
         modifier
             .alpha(if (enabled) 1f else 0.45f)

@@ -3,89 +3,81 @@ package com.astrix.badge
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
-import androidx.lifecycle.lifecycleScope
 import com.astrix.badge.data.alerts.notifyIfOverBudget
 import com.astrix.badge.data.local.BadgeDatabase
 import com.astrix.badge.data.local.Expense
-import com.astrix.badge.ui.components.AccountChips
-import com.astrix.badge.ui.components.AmountField
-import com.astrix.badge.ui.components.CategoryChips
-import com.astrix.badge.ui.components.clearFocusOnTap
+import com.astrix.badge.data.util.CurrencyStore
+import com.astrix.badge.data.util.Periods
+import com.astrix.badge.ui.home.ExpenseEntrySheet
 import com.astrix.badge.ui.theme.BadgeTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
+// The popup behind the widget's + button: the same top panel as Custom in the app
 class QuickAddActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        CurrencyStore.load(this)
         val dao = BadgeDatabase.get(this).dao()
         val prefs = getSharedPreferences("badge_prefs", MODE_PRIVATE)
+        val appContext = applicationContext
+        // Saving must finish even while the panel is sliding away
+        val saveScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
         setContent {
             BadgeTheme {
                 val categories by dao.observeCategories().collectAsState(initial = emptyList())
                 val accounts by dao.observeAccounts().collectAsState(initial = emptyList())
-                var cat by remember { mutableStateOf<Long?>(null) }
-                var account by remember {
-                    mutableStateOf(prefs.getLong("last_account", -1L).takeIf { it >= 0 })
-                }
-                var note by remember { mutableStateOf("") }
-                var text by remember { mutableStateOf("") }
-                val chosenAccount = account?.takeIf { id -> accounts.any { it.id == id } }
+                val budgets by dao.observeBudgets().collectAsState(initial = emptyList())
 
-                AlertDialog(
-                    onDismissRequest = { finishAndRemoveTask() },
-                    modifier = Modifier.clearFocusOnTap(),
-                    title = { Text("Add expense") },
-                    text = {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.verticalScroll(rememberScrollState())
-                        ) {
-                            Column {
-                                CategoryChips(categories, cat) { cat = it }
-                                AccountChips(accounts, chosenAccount) { account = it }
-                            }
-                            OutlinedTextField(
-                                value = note,
-                                onValueChange = { note = it },
-                                label = { Text("Name (e.g. Lunch)") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                var visible by remember { mutableStateOf(false) }
+                var closing by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { visible = true }
+                LaunchedEffect(closing) {
+                    if (closing) {
+                        delay(340.milliseconds)
+                        finishAndRemoveTask()
+                    }
+                }
+
+                ExpenseEntrySheet(
+                    visible = visible,
+                    categories = categories,
+                    accounts = accounts,
+                    budgets = budgets,
+                    spentFor = { dao.observeSpent(Periods.startOf(it.period), it.categoryId) },
+                    initialAccount = prefs.getLong("last_account", -1L).takeIf { it >= 0 },
+                    onAccountChosen = { id -> prefs.edit { putLong("last_account", id ?: -1L) } },
+                    onSave = { amount, category, note, account ->
+                        saveScope.launch {
+                            val expense = Expense(
+                                amount = amount,
+                                categoryId = category,
+                                note = note,
+                                accountId = account
                             )
-                            AmountField(text, { text = it }, Modifier.fillMaxWidth())
+                            dao.insertExpense(expense)
+                            prefs.edit { putLong("last_account", account ?: -1L) }
+                            refreshAllWidgets(appContext)
+                            notifyIfOverBudget(appContext, expense)
                         }
                     },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            val a = text.toDoubleOrNull()
-                            if (a != null && a > 0) {
-                                lifecycleScope.launch {
-                                    val expense = Expense(
-                                        amount = a,
-                                        categoryId = cat,
-                                        note = note.trim(),
-                                        accountId = chosenAccount
-                                    )
-                                    dao.insertExpense(expense)
-                                    prefs.edit { putLong("last_account", chosenAccount ?: -1L) }
-                                    refreshAllWidgets(applicationContext)
-                                    notifyIfOverBudget(applicationContext, expense)
-                                    finishAndRemoveTask()
-                                }
-                            }
-                        }) { Text("Save") }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { finishAndRemoveTask() }) { Text("Cancel") }
+                    onDismiss = {
+                        visible = false
+                        closing = true
                     }
                 )
             }

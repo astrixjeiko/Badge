@@ -412,18 +412,20 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
 
                     AnimatedVisibility(
                         visible = showStats,
-                        modifier = Modifier.fillMaxSize().padding(top = pageTop),
+                        modifier = Modifier.fillMaxSize(),
                         enter = slideInHorizontally(tween(300)) { it / 4 } + fadeIn(tween(300)),
                         exit = slideOutHorizontally(tween(250)) { it / 4 } + fadeOut(tween(200))
                     ) {
-                        StatisticsScreen(
-                            vm = vm,
-                            onBack = { showStats = false },
-                            onOpenHistory = {
-                                showStats = false
-                                tab = 2
-                            }
-                        )
+                        CompositionLocalProvider(LocalTopInset provides pageTop) {
+                            StatisticsScreen(
+                                vm = vm,
+                                onBack = { showStats = false },
+                                onOpenHistory = {
+                                    showStats = false
+                                    tab = 2
+                                }
+                            )
+                        }
                     }
                 }
             }

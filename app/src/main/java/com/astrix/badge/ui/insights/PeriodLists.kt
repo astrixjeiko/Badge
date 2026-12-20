@@ -346,7 +346,7 @@ fun PeriodListScreen(
 
     val unit = if (years) "year" else "month"
 
-    ScreenBackground(Modifier.fillMaxSize()) {
+    ScreenBackground(Modifier.fillMaxSize(), padTop = true) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier

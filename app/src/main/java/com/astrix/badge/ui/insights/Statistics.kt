@@ -147,7 +147,7 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
         return
     }
 
-    ScreenBackground(Modifier.fillMaxSize()) {
+    ScreenBackground(Modifier.fillMaxSize(), padTop = true) {
         Column(Modifier.fillMaxSize()) {
             // Top bar
             Row(
@@ -293,12 +293,16 @@ fun StatisticsScreen(vm: BadgeViewModel, onBack: () -> Unit, onOpenHistory: () -
                                 onSelect = { selectedBar = it }
                             )
                             if (!extras.byMonth) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    "Line: average of " + money(stats.total / range.days) + " per day",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.width(16.dp).height(2.dp).background(Holo.iridescent[5]))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        "Average of " + money(stats.total / range.days) + " per day",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
@@ -679,8 +683,8 @@ private fun StatChart(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .offset(y = -(chartHeight * fraction))
-                    .height(1.dp)
-                    .background(scheme.primary.copy(alpha = 0.6f))
+                    .height(2.dp)
+                    .background(Holo.iridescent[5])
             )
         }
     }

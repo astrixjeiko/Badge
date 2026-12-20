@@ -66,6 +66,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.astrix.badge.data.local.Account
+import com.astrix.badge.data.local.Budget
+import com.astrix.badge.data.local.Category
 import com.astrix.badge.data.util.CurrencyStore
 import com.astrix.badge.data.util.display
 import com.astrix.badge.data.util.money
@@ -87,6 +90,35 @@ private val BUDGET_PERIODS = listOf("DAY", "WEEK", "MONTH", "YEAR")
 // The Custom expense panel: it slides down from the top and uses the normal keyboard
 @Composable
 fun CustomExpenseSheet(visible: Boolean, vm: BadgeViewModel, onDismiss: () -> Unit) {
+    val categories by vm.categories.collectAsState()
+    val accounts by vm.accounts.collectAsState()
+    val budgets by vm.budgets.collectAsState()
+    ExpenseEntrySheet(
+        visible = visible,
+        categories = categories,
+        accounts = accounts,
+        budgets = budgets,
+        spentFor = { vm.spentFlow(it.period, it.categoryId) },
+        initialAccount = vm.lastAccountId(),
+        onAccountChosen = { vm.rememberAccount(it) },
+        onSave = { amount, category, note, account -> vm.addExpense(amount, category, note, account) },
+        onDismiss = onDismiss
+    )
+}
+
+// The panel itself. The app and the widget's add button both use it, so they look the same.
+@Composable
+fun ExpenseEntrySheet(
+    visible: Boolean,
+    categories: List<Category>,
+    accounts: List<Account>,
+    budgets: List<Budget>,
+    spentFor: (Budget) -> Flow<Double>,
+    initialAccount: Long?,
+    onAccountChosen: (Long?) -> Unit,
+    onSave: (Double, Long?, String, Long?) -> Unit,
+    onDismiss: () -> Unit
+) {
     val animate = AnimationStore.enabled
     BackHandler(enabled = visible, onBack = onDismiss)
 
@@ -118,22 +150,28 @@ fun CustomExpenseSheet(visible: Boolean, vm: BadgeViewModel, onDismiss: () -> Un
                 slideOutVertically(tween(260, easing = FastOutLinearInEasing)) { -it } + fadeOut(tween(220))
             } else ExitTransition.None
         ) {
-            SheetContent(vm, onDismiss)
+            SheetContent(categories, accounts, budgets, spentFor, initialAccount, onAccountChosen, onSave, onDismiss)
         }
     }
 }
 
 @Composable
-private fun SheetContent(vm: BadgeViewModel, onDismiss: () -> Unit) {
-    val categories by vm.categories.collectAsState()
-    val accounts by vm.accounts.collectAsState()
-    val budgets by vm.budgets.collectAsState()
+private fun SheetContent(
+    categories: List<Category>,
+    accounts: List<Account>,
+    budgets: List<Budget>,
+    spentFor: (Budget) -> Flow<Double>,
+    initialAccount: Long?,
+    onAccountChosen: (Long?) -> Unit,
+    onSave: (Double, Long?, String, Long?) -> Unit,
+    onDismiss: () -> Unit
+) {
 
     // Fresh every time the panel opens
     var text by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var cat by remember { mutableStateOf<Long?>(null) }
-    var account by remember { mutableStateOf(vm.lastAccountId()) }
+    var account by remember { mutableStateOf(initialAccount) }
     val chosenAccount = account?.takeIf { id -> accounts.any { it.id == id } }
     val amount = text.toDoubleOrNull()?.takeIf { it > 0 }
 
@@ -149,7 +187,7 @@ private fun SheetContent(vm: BadgeViewModel, onDismiss: () -> Unit) {
 
     val submit = {
         if (amount != null) {
-            vm.addExpense(amount, cat, note.trim(), chosenAccount)
+            onSave(amount, cat, note.trim(), chosenAccount)
             focusManager.clearFocus()
             keyboard?.hide()
             onDismiss()
@@ -167,7 +205,7 @@ private fun SheetContent(vm: BadgeViewModel, onDismiss: () -> Unit) {
     }
     val relevant = pick(cat) ?: pick(null)
     val spentFlow: Flow<Double> = remember(relevant?.id, relevant?.period) {
-        relevant?.let { vm.spentFlow(it.period, it.categoryId) } ?: flowOf(0.0)
+        relevant?.let { spentFor(it) } ?: flowOf(0.0)
     }
     val spentSoFar by spentFlow.collectAsState(0.0)
 
@@ -264,7 +302,7 @@ private fun SheetContent(vm: BadgeViewModel, onDismiss: () -> Unit) {
                 ) { closeMenu ->
                     DropdownMenuItem(
                         text = { Text("No account") },
-                        onClick = { account = null; vm.rememberAccount(null); closeMenu() }
+                        onClick = { account = null; onAccountChosen(null); closeMenu() }
                     )
                     accounts.forEach { a ->
                         DropdownMenuItem(
@@ -275,7 +313,7 @@ private fun SheetContent(vm: BadgeViewModel, onDismiss: () -> Unit) {
                                     Text(a.name)
                                 }
                             },
-                            onClick = { account = a.id; vm.rememberAccount(a.id); closeMenu() }
+                            onClick = { account = a.id; onAccountChosen(a.id); closeMenu() }
                         )
                     }
                 }

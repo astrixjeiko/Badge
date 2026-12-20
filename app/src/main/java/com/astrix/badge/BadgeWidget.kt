@@ -11,17 +11,40 @@ import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.glance.*
+import androidx.glance.ColorFilter
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.*
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
-import androidx.glance.layout.*
+import androidx.glance.appwidget.updateAll
+import androidx.glance.background
+import androidx.glance.currentState
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.material3.ColorProviders
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
@@ -40,8 +63,8 @@ import com.astrix.badge.data.util.ellipsize
 import com.astrix.badge.data.util.money
 import com.astrix.badge.ui.theme.DarkColors
 import com.astrix.badge.ui.theme.LightColors
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 
 val ButtonIdKey = ActionParameters.Key<Long>("buttonId")
 
@@ -52,7 +75,10 @@ val MessageStampKey = longPreferencesKey("message_stamp")
 val BadgeWidgetColors = ColorProviders(light = LightColors, dark = DarkColors)
 
 val TileHPadding = 12.dp
-val TileGap = 6.dp
+val TileGap = 0.dp
+// Room each drawable keeps around its body for the soft shadows
+private val CardInset = 6.dp
+private val TileInset = 5.dp
 private val IconRoom = 20.dp
 private const val NAME_CHAR_WIDTH_DP = 7.5f
 
@@ -91,14 +117,14 @@ fun WidgetContent(
     val compact = LocalSize.current.height < 160.dp
     val shown = buttons.take(MAX_QUICK_BUTTONS)
     val pad = if (compact) 10.dp else 14.dp
-    val tileWidth = (LocalSize.current.width - pad * 2 - TileGap) / 2
+    val tileWidth = (LocalSize.current.width - (pad + CardInset) * 2 - TileGap) / 2
+    val buttonSize = if (compact) 48.dp else 52.dp
 
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.background)
-            .cornerRadius(24.dp)
-            .padding(pad)
+            .background(ImageProvider(R.drawable.widget_neu_card))
+            .padding(pad + CardInset)
     ) {
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
@@ -127,10 +153,9 @@ fun WidgetContent(
             if (selectedId != null) {
                 Box(
                     modifier = GlanceModifier
-                        .height(42.dp)
-                        .background(GlanceTheme.colors.primary)
-                        .cornerRadius(21.dp)
-                        .padding(horizontal = 12.dp)
+                        .height(buttonSize)
+                        .background(ImageProvider(R.drawable.widget_neu_pill))
+                        .padding(horizontal = 12.dp + TileInset)
                         .clickable(actionRunCallback<ConfirmAction>()),
                     contentAlignment = Alignment.Center
                 ) {
@@ -139,18 +164,17 @@ fun WidgetContent(
                         style = TextStyle(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = GlanceTheme.colors.onPrimary
+                            color = GlanceTheme.colors.primary
                         )
                     )
                 }
-                Spacer(GlanceModifier.width(8.dp))
+                Spacer(GlanceModifier.width(2.dp))
             }
 
             Box(
                 modifier = GlanceModifier
-                    .size(42.dp)
-                    .background(GlanceTheme.colors.primaryContainer)
-                    .cornerRadius(21.dp)
+                    .size(buttonSize)
+                    .background(ImageProvider(R.drawable.widget_neu_circle))
                     .clickable(actionStartActivity(Intent(context, QuickAddActivity::class.java))),
                 contentAlignment = Alignment.Center
             ) {
@@ -158,7 +182,7 @@ fun WidgetContent(
                     provider = ImageProvider(R.drawable.ic_add),
                     contentDescription = "Add expense",
                     modifier = GlanceModifier.size(24.dp),
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer)
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary)
                 )
             }
         }
@@ -196,7 +220,7 @@ fun WidgetContent(
         }
 
         shown.chunked(2).forEachIndexed { rowIndex, pair ->
-            if (rowIndex > 0) Spacer(GlanceModifier.height(6.dp))
+            if (rowIndex > 0) Spacer(GlanceModifier.height(0.dp))
             Row(modifier = GlanceModifier.fillMaxWidth()) {
                 pair.forEachIndexed { i, b ->
                     if (i > 0) Spacer(GlanceModifier.width(TileGap))
@@ -221,18 +245,18 @@ fun QuickTile(
     tileWidth: Dp,
     modifier: GlanceModifier
 ) {
-    val bg = if (selected) GlanceTheme.colors.primary else GlanceTheme.colors.surfaceVariant
-    val titleColor = if (selected) GlanceTheme.colors.onPrimary else GlanceTheme.colors.onSurface
-    val amountColor = if (selected) GlanceTheme.colors.onPrimary else GlanceTheme.colors.primary
+    // A tile is raised; the chosen one is pressed in with a holographic outline
+    val bg = if (selected) R.drawable.widget_neu_tile_selected else R.drawable.widget_neu_tile
+    val titleColor = if (selected) GlanceTheme.colors.primary else GlanceTheme.colors.onSurface
+    val amountColor = GlanceTheme.colors.primary
 
-    val nameRoom = tileWidth - TileHPadding * 2 - (if (icon.isBlank()) 0.dp else IconRoom)
+    val nameRoom = tileWidth - (TileHPadding + TileInset) * 2 - (if (icon.isBlank()) 0.dp else IconRoom)
     val maxChars = (nameRoom.value / NAME_CHAR_WIDTH_DP).toInt().coerceAtLeast(4)
 
     Column(
         modifier = modifier
-            .background(bg)
-            .cornerRadius(16.dp)
-            .padding(horizontal = TileHPadding, vertical = if (compact) 6.dp else 9.dp)
+            .background(ImageProvider(bg))
+            .padding(horizontal = TileHPadding + TileInset, vertical = (if (compact) 6.dp else 9.dp) + TileInset)
             .clickable(actionRunCallback<SelectAction>(actionParametersOf(ButtonIdKey to b.id)))
     ) {
         Row(

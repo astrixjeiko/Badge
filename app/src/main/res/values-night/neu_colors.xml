@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Neumorphic surfaces for the home-screen widgets (dark) -->
+    <color name="neu_sheen">#FF262C37</color>
+    <color name="neu_surface">#FF1E232C</color>
+    <color name="neu_shade">#FF171B22</color>
+    <color name="neu_well_top">#FF0B0D10</color>
+    <color name="neu_well_bottom">#FF181C23</color>
+    <color name="neu_rim">#1AFFFFFF</color>
+    <color name="neu_dark_1">#4D06080B</color>
+    <color name="neu_dark_2">#7306080B</color>
+    <color name="neu_dark_3">#A606080B</color>
+    <color name="neu_light_1">#24363F4F</color>
+    <color name="neu_light_2">#38363F4F</color>
+    <color name="neu_light_3">#52363F4F</color>
+</resources>

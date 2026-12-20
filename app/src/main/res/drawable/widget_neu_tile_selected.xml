@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--suppress ALL -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="5dp" android:top="5dp" android:right="5dp" android:bottom="5dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="16dp"/>
+            <gradient android:type="linear" android:angle="315">
+                <item android:offset="0.0" android:color="@color/neu_holo_1"/>
+                <item android:offset="0.2" android:color="@color/neu_holo_2"/>
+                <item android:offset="0.4" android:color="@color/neu_holo_3"/>
+                <item android:offset="0.6" android:color="@color/neu_holo_4"/>
+                <item android:offset="0.8" android:color="@color/neu_holo_5"/>
+                <item android:offset="1.0" android:color="@color/neu_holo_6"/>
+            </gradient>
+        </shape>
+    </item>
+    <item android:left="6.5dp" android:top="6.5dp" android:right="6.5dp" android:bottom="6.5dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="14.5dp"/>
+            <gradient android:type="linear" android:angle="315" android:startColor="@color/neu_well_top" android:endColor="@color/neu_well_bottom"/>
+        </shape>
+    </item>
+</layer-list>

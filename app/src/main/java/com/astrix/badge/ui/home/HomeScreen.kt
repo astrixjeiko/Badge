@@ -171,14 +171,12 @@ private fun SummaryCard(
         label = "card-warning"
     )
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(30.dp)
     val shadow = Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 8f)
 
     Box(
         modifier
             .fillMaxWidth()
             .height(160.dp)
-            .clip(shape)
     ) {
         LiquidBackground(
             level = level,

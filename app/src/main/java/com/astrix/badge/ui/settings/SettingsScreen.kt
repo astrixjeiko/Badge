@@ -43,6 +43,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -224,7 +225,7 @@ fun SettingsScreen(
     }
 
     val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = if (vm.showTour.collectAsState().value) 9 else 0
+        initialFirstVisibleItemIndex = if (vm.showTour.collectAsState().value) 8 else 0
     )
 
     Column(Modifier.fillMaxSize().padding(top = LocalTopInset.current)) {
@@ -242,10 +243,7 @@ fun SettingsScreen(
 
         // Preferences
         item(key = "label-prefs") { SectionLabel("Preferences") }
-        item(key = "currency-title") {
-            Text("Currency", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp))
-        }
-        item(key = "currency") { CurrencyPicker() }
+        item(key = "currency") { CurrencyRow() }
         item(key = "toggles") {
             SettingsCard {
                 AnimationToggle()
@@ -388,32 +386,86 @@ fun SettingsScreen(
     }
 }
 
+private fun currencyName(symbol: String): String = when (symbol) {
+    "₱" -> "Philippine peso"
+    "$" -> "US dollar"
+    "€" -> "Euro"
+    "£" -> "British pound"
+    "¥" -> "Yen / Yuan"
+    "₩" -> "Korean won"
+    "₹" -> "Indian rupee"
+    else -> symbol
+}
+
+// One row showing the current currency; tapping it opens the list to pick another
 @Composable
-private fun CurrencyPicker() {
+private fun CurrencyRow() {
     val context = LocalContext.current
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        CurrencyStore.options.forEach { symbol ->
-            val on = CurrencyStore.symbol == symbol
-            val shape = RoundedCornerShape(18.dp)
-            Box(
-                Modifier
-                    .size(54.dp)
-                    .then(if (on) Modifier.neuInset(shape) else Modifier.neuRaised(shape, 6.dp))
-                    .clip(shape)
-                    .clickable(role = Role.RadioButton) { CurrencyStore.set(context, symbol) },
-                contentAlignment = Alignment.Center
-            ) {
+    var open by remember { mutableStateOf(false) }
+
+    NeuCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), onClick = { open = true }) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Currency", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(
-                    symbol,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    currencyName(CurrencyStore.symbol),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            Box(Modifier.size(40.dp).neuInset(CircleShape), contentAlignment = Alignment.Center) {
+                Text(
+                    CurrencyStore.symbol,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
+    }
+
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("Currency") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CurrencyStore.options.forEach { symbol ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable(role = Role.RadioButton) {
+                                    CurrencyStore.set(context, symbol)
+                                    open = false
+                                }
+                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(Modifier.size(40.dp).neuRaised(CircleShape, 4.dp), contentAlignment = Alignment.Center) {
+                                Text(symbol, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Text(
+                                currencyName(symbol),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.weight(1f)
+                            )
+                            NeuRadio(selected = CurrencyStore.symbol == symbol)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } }
+        )
     }
 }
 

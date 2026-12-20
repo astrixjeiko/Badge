@@ -7,11 +7,31 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.*
+import androidx.glance.ColorFilter
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.*
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.layout.*
+import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -64,9 +84,8 @@ fun MiniWidgetContent(today: Double) {
     Row(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(GlanceTheme.colors.background)
-            .cornerRadius(24.dp)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .background(ImageProvider(R.drawable.widget_neu_card))
+            .padding(horizontal = 14.dp + 6.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = GlanceModifier.defaultWeight()) {
@@ -103,9 +122,8 @@ fun MiniWidgetContent(today: Double) {
 
         Box(
             modifier = GlanceModifier
-                .size(40.dp)
-                .background(GlanceTheme.colors.primaryContainer)
-                .cornerRadius(20.dp)
+                .size(48.dp)
+                .background(ImageProvider(R.drawable.widget_neu_circle))
                 .clickable(actionStartActivity(Intent(context, QuickAddActivity::class.java))),
             contentAlignment = Alignment.Center
         ) {
@@ -113,7 +131,7 @@ fun MiniWidgetContent(today: Double) {
                 provider = ImageProvider(R.drawable.ic_add),
                 contentDescription = "Add expense",
                 modifier = GlanceModifier.size(22.dp),
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimaryContainer)
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.primary)
             )
         }
     }

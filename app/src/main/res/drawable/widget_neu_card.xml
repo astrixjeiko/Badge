@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:left="8.5dp" android:top="8.5dp" android:right="0.5dp" android:bottom="0.5dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="25.5dp"/>
+            <solid android:color="@color/neu_dark_1"/>
+        </shape>
+    </item>
+    <item android:left="8.75dp" android:top="8.75dp" android:right="1.75dp" android:bottom="1.75dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="24.75dp"/>
+            <solid android:color="@color/neu_dark_2"/>
+        </shape>
+    </item>
+    <item android:left="9.0dp" android:top="9.0dp" android:right="3.0dp" android:bottom="3.0dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="24.0dp"/>
+            <solid android:color="@color/neu_dark_3"/>
+        </shape>
+    </item>
+    <item android:left="0.5dp" android:top="0.5dp" android:right="8.5dp" android:bottom="8.5dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="25.5dp"/>
+            <solid android:color="@color/neu_light_1"/>
+        </shape>
+    </item>
+    <item android:left="1.75dp" android:top="1.75dp" android:right="8.75dp" android:bottom="8.75dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="24.75dp"/>
+            <solid android:color="@color/neu_light_2"/>
+        </shape>
+    </item>
+    <item android:left="3.0dp" android:top="3.0dp" android:right="9.0dp" android:bottom="9.0dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="24.0dp"/>
+            <solid android:color="@color/neu_light_3"/>
+        </shape>
+    </item>
+    <item android:left="6dp" android:top="6dp" android:right="6dp" android:bottom="6dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp"/>
+            <gradient android:type="linear" android:angle="315" android:startColor="@color/neu_sheen" android:centerColor="@color/neu_surface" android:endColor="@color/neu_shade"/>
+        </shape>
+    </item>
+    <item android:left="6dp" android:top="6dp" android:right="6dp" android:bottom="6dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp"/>
+            <stroke android:width="1dp" android:color="@color/neu_rim"/>
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Neumorphic surfaces for the home-screen widgets (light) -->
+    <color name="neu_sheen">#FFF8FAFD</color>
+    <color name="neu_surface">#FFEDF1F6</color>
+    <color name="neu_shade">#FFDCE3EB</color>
+    <color name="neu_well_top">#FFC9D1DC</color>
+    <color name="neu_well_bottom">#FFE3E9F0</color>
+    <color name="neu_rim">#66FFFFFF</color>
+    <color name="neu_dark_1">#38A7B2C2</color>
+    <color name="neu_dark_2">#4DA7B2C2</color>
+    <color name="neu_dark_3">#66A7B2C2</color>
+    <color name="neu_light_1">#99FFFFFF</color>
+    <color name="neu_light_2">#BFFFFFFF</color>
+    <color name="neu_light_3">#E6FFFFFF</color>
+    <!-- The holographic outline -->
+    <color name="neu_holo_1">#FF00D2FF</color>
+    <color name="neu_holo_2">#FF2DD4BF</color>
+    <color name="neu_holo_3">#FF34D399</color>
+    <color name="neu_holo_4">#FF60A5FA</color>
+    <color name="neu_holo_5">#FFC084FC</color>
+    <color name="neu_holo_6">#FFF472B6</color>
+</resources>
