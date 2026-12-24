@@ -1,0 +1,165 @@
+package com.astrix.badge.ui.onboarding
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.astrix.badge.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.time.Duration.Companion.milliseconds
+
+// The artwork is drawn on a 1024 x 1024 grid
+private const val GRID = 1024f
+
+// The animated splash: the empty wallet icon fills with liquid while the app loads.
+// It starts exactly like the system splash (same icon, size and background), then
+// the halo fades in, the liquid rises and sways, and the pearl lights up.
+@Composable
+fun SplashOverlay(ready: Boolean, onFinished: () -> Unit) {
+    val glow = ImageBitmap.imageResource(R.drawable.splash_glow)
+    val vessel = ImageBitmap.imageResource(R.drawable.splash_vessel)
+    val liquid = ImageBitmap.imageResource(R.drawable.splash_liquid)
+    val front = ImageBitmap.imageResource(R.drawable.splash_front)
+    val pearl = ImageBitmap.imageResource(R.drawable.splash_pearl)
+    val background = ImageBitmap.imageResource(R.drawable.splash_bg)
+
+    val progress = remember { Animatable(0f) }
+    val intro = remember { Animatable(0f) }
+    val exit = remember { Animatable(0f) }
+    var filled by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        launch { intro.animateTo(1f, tween(800)) }
+        progress.animateTo(1f, tween(2100, easing = FastOutSlowInEasing))
+        filled = true
+    }
+    // Leave once it is full and the app is ready to show
+    LaunchedEffect(filled, ready) {
+        if (filled && ready) {
+            delay(300.milliseconds)
+            exit.animateTo(1f, tween(420))
+            onFinished()
+        }
+    }
+
+    val infinite = rememberInfiniteTransition(label = "splash-loop")
+    val wave by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = (2 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(1900, easing = LinearEasing), RepeatMode.Restart),
+        label = "wave"
+    )
+    val pulse by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = (2 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart),
+        label = "pearl-pulse"
+    )
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = 1f - exit.value }
+            .background(Color(0xFF0E1217))
+            // Taps must not reach the app underneath
+            .pointerInput(Unit) { detectTapGestures { } }
+    ) {
+        Image(
+            bitmap = background,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = intro.value }
+        )
+        Canvas(
+            Modifier
+                .align(Alignment.Center)
+                .size(288.dp)
+                .graphicsLayer {
+                    // Starts at the system splash's size and grows a little as it fills
+                    val s = (0.82f + 0.18f * progress.value) * (1f + 0.07f * exit.value)
+                    scaleX = s
+                    scaleY = s
+                }
+        ) {
+            val k = size.width / GRID
+            val full = IntSize(size.width.roundToInt(), size.width.roundToInt())
+
+            fun DrawScope.layer(image: ImageBitmap, alpha: Float = 1f) =
+                drawImage(image, dstSize = full, alpha = alpha)
+
+            layer(glow, intro.value)
+            layer(vessel)
+
+            // The liquid rises from below the vessel, swaying side to side as it goes
+            val rise = (1f - progress.value) * 440f * k
+            val sway = sin(wave) * 12f * k
+            val bob = cos(wave) * 4f * k
+            val vesselShape = Path().apply {
+                addRoundRect(
+                    RoundRect(
+                        left = 171f * k, top = 210f * k, right = 803f * k, bottom = 814f * k,
+                        cornerRadius = CornerRadius(112f * k)
+                    )
+                )
+            }
+            clipPath(vesselShape) {
+                drawImage(
+                    liquid,
+                    dstOffset = IntOffset(sway.roundToInt(), (rise + bob).roundToInt()),
+                    dstSize = full
+                )
+            }
+
+            layer(front)
+
+            // The pearl lights up as the vessel fills, then breathes
+            val lit = progress.value * progress.value
+            val breathe = 0.5f + 0.5f * sin(pulse)
+            withTransform({
+                scale(1f + 0.16f * breathe * progress.value, 1f + 0.16f * breathe * progress.value, Offset(688f * k, 512f * k))
+            }) {
+                layer(pearl, lit)
+            }
+        }
+    }
+}

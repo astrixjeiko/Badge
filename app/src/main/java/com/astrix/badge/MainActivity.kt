@@ -2,7 +2,6 @@ package com.astrix.badge
 
 import android.content.Context
 import android.os.Bundle
-import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -99,6 +98,7 @@ import com.astrix.badge.ui.home.NotificationPopup
 import com.astrix.badge.ui.insights.InsightsScreen
 import com.astrix.badge.ui.insights.StatisticsScreen
 import com.astrix.badge.ui.onboarding.LocalTourTargets
+import com.astrix.badge.ui.onboarding.SplashOverlay
 import com.astrix.badge.ui.onboarding.TourOverlay
 import com.astrix.badge.ui.onboarding.TourTarget
 import com.astrix.badge.ui.onboarding.TourTargets
@@ -108,7 +108,9 @@ import com.astrix.badge.ui.plan.PlanScreen
 import com.astrix.badge.ui.settings.SettingsScreen
 import com.astrix.badge.ui.theme.BadgeTheme
 import com.astrix.badge.ui.viewmodel.BadgeViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 class MainActivity : ComponentActivity() {
     private val vm: BadgeViewModel by viewModels()
@@ -116,10 +118,7 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        if (savedInstanceState == null) {
-            val start = SystemClock.uptimeMillis()
-            splash.setKeepOnScreenCondition { SystemClock.uptimeMillis() - start < 700 }
-        }
+        // The animated splash inside the app takes over from the system splash right away
 
         enableEdgeToEdge()
         CurrencyStore.load(this)
@@ -148,6 +147,7 @@ class MainActivity : ComponentActivity() {
 fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = viewModel()) {
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
     var showNotices by rememberSaveable { mutableStateOf(false) }
+    var showSplash by rememberSaveable { mutableStateOf(AnimationStore.enabled) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -450,6 +450,20 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
                     tab = 3
                 }
             )
+
+            // The animated splash: the icon fills with liquid while the app loads
+            if (showSplash) {
+                val loadedCategories by vm.categories.collectAsState()
+                var timedOut by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    delay(3500.milliseconds)
+                    timedOut = true
+                }
+                SplashOverlay(
+                    ready = loadedCategories.isNotEmpty() || timedOut,
+                    onFinished = { showSplash = false }
+                )
+            }
             AnimatedVisibility(
                 visible = showTour && !showWelcome,
                 modifier = Modifier.fillMaxSize(),
