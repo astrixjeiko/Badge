@@ -78,7 +78,6 @@ import com.astrix.badge.ui.onboarding.tourTarget
 import com.astrix.badge.ui.plan.DueSection
 import com.astrix.badge.ui.theme.Holo
 import com.astrix.badge.ui.theme.holoFill
-import com.astrix.badge.ui.theme.neuInset
 import com.astrix.badge.ui.theme.neuRaised
 import com.astrix.badge.ui.viewmodel.BadgeViewModel
 import java.time.LocalDate
@@ -397,13 +396,13 @@ fun HomeScreen(
         // Daily, weekly and monthly spending: swipe between the three cards
         item {
             Column(Modifier.tourTarget(tour, TourTarget.SUMMARY)) {
-                // A sunken well; the cards swipe inside it and never show their sides
-                val well = RoundedCornerShape(30.dp)
+                // A raised card; the liquid cards swipe inside it and never show their sides
+                val well = RoundedCornerShape(28.dp)
                 Box(
                     Modifier
                         .padding(horizontal = 16.dp)
                         .fillMaxWidth()
-                        .neuInset(well, overContent = true)
+                        .neuRaised(well, 10.dp)
                         .clip(well)
                 ) {
                     HorizontalPager(

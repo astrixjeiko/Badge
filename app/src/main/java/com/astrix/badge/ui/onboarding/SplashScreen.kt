@@ -52,8 +52,8 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val GRID = 1024f
 
 // The animated splash: the empty wallet icon fills with liquid while the app loads.
-// It starts exactly like the system splash (same icon, size and background), then
-// the halo fades in, the liquid rises and sways, and the pearl lights up.
+// The system splash shows only the dark background, so there is no still icon: this takes
+// over at once, the icon fades in already filling, the liquid sways, and the pearl lights up.
 @Composable
 fun SplashOverlay(ready: Boolean, onFinished: () -> Unit) {
     val glow = ImageBitmap.imageResource(R.drawable.splash_glow)
@@ -63,14 +63,17 @@ fun SplashOverlay(ready: Boolean, onFinished: () -> Unit) {
     val pearl = ImageBitmap.imageResource(R.drawable.splash_pearl)
     val background = ImageBitmap.imageResource(R.drawable.splash_bg)
 
-    val progress = remember { Animatable(0f) }
+    // Starts a little filled, so the liquid is on screen from the very first frame
+    val progress = remember { Animatable(0.1f) }
+    val appear = remember { Animatable(0f) }
     val intro = remember { Animatable(0f) }
     val exit = remember { Animatable(0f) }
     var filled by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        launch { intro.animateTo(1f, tween(800)) }
-        progress.animateTo(1f, tween(2100, easing = FastOutSlowInEasing))
+        launch { appear.animateTo(1f, tween(200)) }
+        launch { intro.animateTo(1f, tween(700)) }
+        progress.animateTo(1f, tween(1900, easing = FastOutSlowInEasing))
         filled = true
     }
     // Leave once it is full and the app is ready to show
@@ -115,10 +118,11 @@ fun SplashOverlay(ready: Boolean, onFinished: () -> Unit) {
                 .align(Alignment.Center)
                 .size(288.dp)
                 .graphicsLayer {
-                    // Starts at the system splash's size and grows a little as it fills
-                    val s = (0.82f + 0.18f * progress.value) * (1f + 0.07f * exit.value)
+                    // Fades in at once and grows a little as it fills
+                    val s = (0.9f + 0.1f * progress.value) * (1f + 0.07f * exit.value)
                     scaleX = s
                     scaleY = s
+                    alpha = appear.value
                 }
         ) {
             val k = size.width / GRID
