@@ -19,6 +19,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -32,11 +33,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -65,10 +63,14 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.astrix.badge.ui.components.HoloButton
+import com.astrix.badge.ui.components.NeuButton
+import com.astrix.badge.ui.theme.Holo
+import com.astrix.badge.ui.theme.neuRaised
 
 // Targets: parts of the app the tour can spotlight
 enum class TourTarget {
-    SUMMARY, QUICK_ADD, CUSTOM_AMOUNT, INSIGHTS, NAV_HISTORY, SEARCH, NEW_BUDGET, SETTINGS_CATEGORIES
+    NOTIFICATIONS, SUMMARY, QUICK_ADD, CUSTOM_AMOUNT, INSIGHTS, NAV_HISTORY, SEARCH, NEW_BUDGET, SETTINGS_CATEGORIES
 }
 
 // Screens report where their targets are; the tour reads them
@@ -98,40 +100,48 @@ private val TOUR_STEPS = listOf(
         "Badge logs your spending in seconds, even from your home screen. Here's a quick tour."
     ),
     TourStep(
+        TourTarget.NOTIFICATIONS, 0, "Notifications",
+        "Tap the bell to see your budget alerts and reminders for recurring expenses: the same ones that arrive as phone notifications."
+    ),
+    TourStep(
         TourTarget.SUMMARY, 0, "Your spending at a glance",
-        "Swipe the card to switch between today, this week, and this month. The liquid rises as you get closer to your budget."
+        "Swipe the card to switch between today, this week, and this month. The liquid rises as you get closer to your budget, and turns red near the limit."
     ),
     TourStep(
         TourTarget.QUICK_ADD, 0, "Quick add",
-        "Tap a button to log a common expense in one tap, like your commute fare. You can change these buttons in Settings."
+        "Tap a tile to log a common expense in one tap, like your commute fare. All your quick buttons show here, up to 8. Change them in Settings under Quick Add Presets."
     ),
     TourStep(
         TourTarget.CUSTOM_AMOUNT, 0, "Custom amount",
-        "For anything else, tap Custom. A panel slides down where you type the amount, pick a category and account, and tap Add."
+        "For anything else, tap Custom. A panel slides down where you type the amount, pick a category and account, and tap Add. The widget's + button opens the same panel."
     ),
     TourStep(
         TourTarget.INSIGHTS, 1, "Insights",
-        "This tab shows where your money goes. Switch between week, month, last month, and year, and tap a category to see its expenses in History."
+        "See where your money goes. Switch between week, month, last month, and year, tap a category to see its expenses, or open all statistics for charts by month and year."
     ),
     TourStep(
         TourTarget.NAV_HISTORY, 2, "History",
-        "This tab shows every expense, grouped by day with a daily total. You can edit or delete any of them."
+        "Every expense, grouped by day with a daily total. Tap one to edit it, or press and hold to select several."
     ),
     TourStep(
         TourTarget.SEARCH, 2, "Search, filter, and sort",
-        "Find an expense by name, category, account, or amount. Use the chips below to filter by date, category, or account, and the sort icon to reorder the list."
+        "Find an expense by name, category, account, or amount. The chips filter by date, category, or account, and the sort button reorders the list. The filters tuck away as you scroll and come back when you scroll up."
     ),
     TourStep(
-        TourTarget.NEW_BUDGET, 3, "Budgets",
-        "Set a spending limit for a day, week, month, or year, for everything or just one category. The bar turns red when you go over."
+        TourTarget.NEW_BUDGET, 3, "Plan: budgets",
+        "Tap + New to set a spending limit for a day, week, month, or year, for everything or just one category. Each budget card fills with liquid as you spend."
+    ),
+    TourStep(
+        null, 3, "Recurring expenses",
+        "Switch to Recurring for bills that repeat, like rent or subscriptions. You get a heads-up before each one is due and a notice when it's time to add it. Choose how early in Settings."
     ),
     TourStep(
         TourTarget.SETTINGS_CATEGORIES, 4, "Make it yours",
-        "Create categories with emoji icons, and set up the quick buttons that appear on Home and on your widget."
+        "Under Customize you can edit your categories and icons, payment accounts, and Quick Add Presets. Drag the grip to reorder them. The currency is set just above."
     ),
     TourStep(
         null, 0, "Add the widget",
-        "The fastest way to use Badge is from your home screen. Long-press an empty spot, tap Widgets, and find Badge. The large widget has quick buttons: tap an item, then press Confirm. The small one shows today's total with a + button for custom amounts."
+        "The fastest way to use Badge is from your home screen. Long-press an empty spot, tap Widgets, and find Badge. The large widget has quick buttons: tap an item, then press Confirm. The small one shows today's total, and its + button opens the Custom panel."
     )
 )
 
@@ -179,7 +189,6 @@ fun TourOverlay(targets: TourTargets, onTab: (Int) -> Unit, onFinish: () -> Unit
             ),
             label = "pulse-value"
         )
-        val ringColor = MaterialTheme.colorScheme.primary
 
         // Dark overlay with a hole and a pulsing ring around the target
         Canvas(
@@ -195,7 +204,7 @@ fun TourOverlay(targets: TourTargets, onTab: (Int) -> Unit, onFinish: () -> Unit
                     }
                 }
         ) {
-            drawRect(Color.Black.copy(alpha = 0.82f))
+            drawRect(Color(0xFF06080B).copy(alpha = 0.86f))
 
             val pad = 10.dp.toPx() * holeScale
             val corner = 16.dp.toPx()
@@ -210,9 +219,9 @@ fun TourOverlay(targets: TourTargets, onTab: (Int) -> Unit, onFinish: () -> Unit
                 blendMode = BlendMode.Clear
             )
             if (holeScale > 0.5f) {
-                // Steady outline
+                // Steady holographic outline
                 drawRoundRect(
-                    color = ringColor.copy(alpha = 0.9f),
+                    brush = Holo.diagonal(0.95f),
                     topLeft = topLeft,
                     size = holeSize,
                     cornerRadius = CornerRadius(corner),
@@ -221,7 +230,7 @@ fun TourOverlay(targets: TourTargets, onTab: (Int) -> Unit, onFinish: () -> Unit
                 // Pulse that grows outward and fades
                 val grow = 14.dp.toPx() * pulse
                 drawRoundRect(
-                    color = ringColor.copy(alpha = (1f - pulse) * 0.8f),
+                    brush = Holo.diagonal((1f - pulse) * 0.8f),
                     topLeft = Offset(topLeft.x - grow, topLeft.y - grow),
                     size = Size(holeSize.width + grow * 2, holeSize.height + grow * 2),
                     cornerRadius = CornerRadius(corner + grow),
@@ -263,16 +272,17 @@ private fun TourCard(
     onNext: () -> Unit,
     onSkip: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        tonalElevation = 8.dp,
-        shadowElevation = 8.dp,
-        modifier = modifier
+    val shape = RoundedCornerShape(28.dp)
+    Column(
+        modifier
             .padding(horizontal = 20.dp)
             .widthIn(max = 420.dp)
             .fillMaxWidth()
+            .neuRaised(shape, 14.dp)
+            .clip(shape)
+            .padding(20.dp)
     ) {
-        Column(Modifier.padding(20.dp)) {
+        run {
             // The text fades and slides in when the step changes
             AnimatedContent(
                 targetState = index,
@@ -312,10 +322,24 @@ private fun TourCard(
             Spacer(Modifier.height(12.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!last) TextButton(onClick = onSkip) { Text("Skip") }
+                if (!last) {
+                    Text(
+                        "Skip",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onSkip)
+                            .padding(horizontal = 8.dp, vertical = 10.dp)
+                    )
+                }
                 Spacer(Modifier.weight(1f))
-                if (index > 0) TextButton(onClick = onBack) { Text("Back") }
-                Button(onClick = onNext) { Text(if (last) "Get started" else "Next") }
+                if (index > 0) {
+                    NeuButton(onClick = onBack) { Text("Back") }
+                    Spacer(Modifier.width(10.dp))
+                }
+                HoloButton(text = if (last) "Get started" else "Next", onClick = onNext, height = 48.dp)
             }
         }
     }
@@ -325,17 +349,13 @@ private fun TourCard(
 @Composable
 private fun TourDot(active: Boolean) {
     val width by animateDpAsState(if (active) 18.dp else 6.dp, label = "dot-width")
-    val color = if (active) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-    }
+    val idle = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
     Box(
         Modifier
             .padding(end = 4.dp)
             .height(6.dp)
             .width(width)
             .clip(CircleShape)
-            .background(color)
+            .then(if (active) Modifier.background(Holo.horizontal()) else Modifier.background(idle))
     )
 }

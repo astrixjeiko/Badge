@@ -348,6 +348,7 @@ fun HomeScreen(
         when (tour.active) {
             TourTarget.SUMMARY -> listState.animateScrollToItem(0)
             TourTarget.QUICK_ADD, TourTarget.CUSTOM_AMOUNT -> listState.animateScrollToItem(2 + dueOffset)
+            TourTarget.NOTIFICATIONS -> listState.animateScrollToItem(0)
             else -> Unit
         }
     }
@@ -371,7 +372,12 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f)
                 )
                 Box {
-                    NeuIconButton(Icons.Default.Notifications, "Notifications", onOpenNotices)
+                    NeuIconButton(
+                        Icons.Default.Notifications,
+                        "Notifications",
+                        onOpenNotices,
+                        modifier = Modifier.tourTarget(tour, TourTarget.NOTIFICATIONS)
+                    )
                     if (unread > 0) {
                         Box(
                             Modifier
