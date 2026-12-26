@@ -991,6 +991,7 @@ private fun LinkedAccountCard(account: LinkedAccount, restoring: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HoloButton(
                     text = "Back up now",
+                    height = 48.dp,
                     enabled = !busy,
                     modifier = Modifier.weight(1f),
                     onClick = {
@@ -1022,7 +1023,7 @@ private fun LinkedAccountCard(account: LinkedAccount, restoring: Boolean) {
                 Spacer(Modifier.height(8.dp))
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 if (lastBackup > 0) "Last backup: " + formatBackupTime(lastBackup)
                 else "No backup yet.",
