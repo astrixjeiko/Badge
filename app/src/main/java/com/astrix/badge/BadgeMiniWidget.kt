@@ -46,7 +46,7 @@ suspend fun refreshAllWidgets(context: Context) {
     BadgeMiniWidget().updateAll(context)
 }
 
-// The small 2x1 widget: today's total and a button for custom amounts
+// The small one-row widget (3 cells wide by default): today's total and a button for custom amounts
 class BadgeMiniWidget : GlanceAppWidget() {
 
     override val sizeMode = SizeMode.Exact
@@ -70,30 +70,30 @@ class BadgeMiniWidgetReceiver : GlanceAppWidgetReceiver() {
 @Composable
 fun MiniWidgetContent(today: Double) {
     val context = LocalContext.current
-    // On launchers where a one-row widget is short, the bottom line is dropped
-    val showHint = LocalSize.current.height >= 66.dp
+    val height = LocalSize.current.height
 
     // Bigger totals get a smaller font, so they never get cut off
     val totalText = money(today)
     val totalSize = when {
-        totalText.length <= 8 -> 22.sp
-        totalText.length <= 10 -> 19.sp
-        else -> 16.sp
+        totalText.length <= 10 -> 22.sp
+        totalText.length <= 13 -> 18.sp
+        else -> 15.sp
     }
+    val buttonSize = minOf(height - 10.dp, 60.dp)
 
     Row(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(ImageProvider(R.drawable.widget_bg_card))
-            .padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 22.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = GlanceModifier.defaultWeight()) {
             Text(
                 "TODAY",
                 style = TextStyle(
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
                     color = GlanceTheme.colors.primary
                 )
             )
@@ -106,23 +106,13 @@ fun MiniWidgetContent(today: Double) {
                     color = GlanceTheme.colors.onSurface
                 )
             )
-            if (showHint) {
-                Text(
-                    "Tap + to add",
-                    maxLines = 1,
-                    style = TextStyle(
-                        fontSize = 10.sp,
-                        color = GlanceTheme.colors.onSurfaceVariant
-                    )
-                )
-            }
         }
 
         Spacer(GlanceModifier.width(6.dp))
 
         Box(
             modifier = GlanceModifier
-                .size(if (LocalSize.current.height >= 70.dp) 58.dp else 52.dp)
+                .size(buttonSize)
                 .background(ImageProvider(R.drawable.widget_bg_circle))
                 .clickable(actionStartActivity(Intent(context, QuickAddActivity::class.java))),
             contentAlignment = Alignment.Center

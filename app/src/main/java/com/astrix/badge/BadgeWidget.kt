@@ -133,10 +133,25 @@ fun WidgetContent(
     val tileHeight = if (rows == 0) MaxTileHeight else minOf(MaxTileHeight, gridRoom / rows)
     val cellWidth = (size.width - CardPad * 2) / columns
 
+    // The glow is a square image of its own in the top-right corner, so resizing never distorts it
+    val glowSize = minOf(minOf(size.width, size.height) - 12.dp, 300.dp)
+
+    Box(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .background(ImageProvider(R.drawable.widget_bg_card)),
+        contentAlignment = Alignment.TopEnd
+    ) {
+    Box(modifier = GlanceModifier.padding(6.dp)) {
+        Image(
+            provider = ImageProvider(R.drawable.widget_bg_glow),
+            contentDescription = null,
+            modifier = GlanceModifier.size(glowSize)
+        )
+    }
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_bg_card))
             .padding(CardPad)
     ) {
         Row(
@@ -279,6 +294,7 @@ fun WidgetContent(
                 )
             }
         }
+    }
     }
 }
 
