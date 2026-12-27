@@ -74,13 +74,15 @@ val MessageStampKey = longPreferencesKey("message_stamp")
 
 val BadgeWidgetColors = ColorProviders(light = LightColors, dark = DarkColors)
 
-val TileHPadding = 12.dp
-val TileGap = 0.dp
-// Room each drawable keeps around its body for the soft shadows
-private val CardInset = 6.dp
-private val TileInset = 5.dp
-private val IconRoom = 20.dp
-private const val NAME_CHAR_WIDTH_DP = 7.5f
+// The background images carry their soft shadows inside their own bounds, so these sizes include them
+private val CardPad = 12.dp       // card shadow room (6dp) plus breathing room
+private val ShadowRoom = 8.dp     // around every tile and button
+private val HeaderHeight = 58.dp
+private val CustomHeight = 62.dp
+private val MaxTileHeight = 96.dp
+private val MessageHeight = 20.dp
+private val MinFourColumnCell = 74.dp
+private const val CHAR_WIDTH_DP = 6.8f
 
 class BadgeWidget : GlanceAppWidget() {
 
@@ -114,38 +116,49 @@ fun WidgetContent(
     message: String?
 ) {
     val context = LocalContext.current
-    val compact = LocalSize.current.height < 160.dp
+    val size = LocalSize.current
     val shown = buttons.take(MAX_QUICK_BUTTONS)
-    val pad = if (compact) 10.dp else 14.dp
-    val tileWidth = (LocalSize.current.width - (pad + CardInset) * 2 - TileGap) / 2
-    val buttonSize = if (compact) 48.dp else 52.dp
+    val openCustom = actionStartActivity(Intent(context, QuickAddActivity::class.java))
+
+    // Same layout as Home: up to 3 buttons share a row with a Custom tile,
+    // more make a 4-column grid with a wide "Custom amount" button underneath
+    val inRow = shown.size in 1..3
+    val columns = if ((size.width - CardPad * 2) / 4 >= MinFourColumnCell) 4 else 2
+    val cells = shown.size + if (inRow) 1 else 0
+    val rows = (cells + columns - 1) / columns
+    val showMessage = message != null || size.height >= 220.dp
+    val room = size.height - CardPad * 2 - HeaderHeight - (if (showMessage) MessageHeight else 0.dp)
+    val wideCustom = shown.size > 3 && room - CustomHeight >= MaxTileHeight * 0.85f * rows.toFloat()
+    val gridRoom = if (wideCustom) room - CustomHeight else room
+    val tileHeight = if (rows == 0) MaxTileHeight else minOf(MaxTileHeight, gridRoom / rows)
+    val cellWidth = (size.width - CardPad * 2) / columns
 
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_neu_card))
-            .padding(pad + CardInset)
+            .background(ImageProvider(R.drawable.widget_bg_card))
+            .padding(CardPad)
     ) {
         Row(
-            modifier = GlanceModifier.fillMaxWidth(),
+            modifier = GlanceModifier.fillMaxWidth().height(HeaderHeight),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = GlanceModifier.defaultWeight()) {
+            Column(modifier = GlanceModifier.defaultWeight().padding(start = ShadowRoom)) {
                 Text(
                     "TODAY",
                     style = TextStyle(
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = GlanceTheme.colors.onSurfaceVariant
+                        fontWeight = FontWeight.Bold,
+                        color = GlanceTheme.colors.primary
                     )
                 )
                 Text(
                     money(today),
                     maxLines = 1,
                     style = TextStyle(
-                        fontSize = if (compact) 20.sp else 24.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = GlanceTheme.colors.primary
+                        color = GlanceTheme.colors.onSurface
                     )
                 )
             }
@@ -153,9 +166,9 @@ fun WidgetContent(
             if (selectedId != null) {
                 Box(
                     modifier = GlanceModifier
-                        .height(buttonSize)
-                        .background(ImageProvider(R.drawable.widget_neu_pill))
-                        .padding(horizontal = 12.dp + TileInset)
+                        .height(HeaderHeight)
+                        .background(ImageProvider(R.drawable.widget_bg_pill))
+                        .padding(horizontal = 22.dp)
                         .clickable(actionRunCallback<ConfirmAction>()),
                     contentAlignment = Alignment.Center
                 ) {
@@ -168,37 +181,39 @@ fun WidgetContent(
                         )
                     )
                 }
-                Spacer(GlanceModifier.width(2.dp))
             }
 
-            Box(
-                modifier = GlanceModifier
-                    .size(buttonSize)
-                    .background(ImageProvider(R.drawable.widget_neu_circle))
-                    .clickable(actionStartActivity(Intent(context, QuickAddActivity::class.java))),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    provider = ImageProvider(R.drawable.ic_add),
-                    contentDescription = "Add expense",
-                    modifier = GlanceModifier.size(24.dp),
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary)
-                )
+            // The round + is only needed when the wide button is not shown
+            if (!wideCustom && !inRow) {
+                Box(
+                    modifier = GlanceModifier
+                        .size(HeaderHeight)
+                        .background(ImageProvider(R.drawable.widget_bg_circle))
+                        .clickable(openCustom),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_add),
+                        contentDescription = "Add expense",
+                        modifier = GlanceModifier.size(22.dp),
+                        colorFilter = ColorFilter.tint(GlanceTheme.colors.primary)
+                    )
+                }
             }
         }
 
-        Spacer(GlanceModifier.height(2.dp))
-        Text(
-            message ?: if (buttons.isEmpty()) "Use + to add an expense" else "Tap an item, then confirm",
-            maxLines = 1,
-            style = TextStyle(
-                fontSize = 12.sp,
-                color = if (message != null) GlanceTheme.colors.primary
-                else GlanceTheme.colors.onSurfaceVariant
+        if (showMessage) {
+            Text(
+                message ?: if (buttons.isEmpty()) "Use + to add an expense" else "Tap an item, then confirm",
+                maxLines = 1,
+                modifier = GlanceModifier.height(MessageHeight).padding(start = ShadowRoom),
+                style = TextStyle(
+                    fontSize = 12.sp,
+                    color = if (message != null) GlanceTheme.colors.primary
+                    else GlanceTheme.colors.onSurfaceVariant
+                )
             )
-        )
-
-        Spacer(GlanceModifier.height(if (compact) 6.dp else 10.dp))
+        }
 
         if (shown.isEmpty()) {
             Box(
@@ -219,69 +234,122 @@ fun WidgetContent(
             }
         }
 
-        shown.chunked(2).forEachIndexed { rowIndex, pair ->
-            if (rowIndex > 0) Spacer(GlanceModifier.height(0.dp))
+        (0 until cells).chunked(columns).forEach { rowCells ->
             Row(modifier = GlanceModifier.fillMaxWidth()) {
-                pair.forEachIndexed { i, b ->
-                    if (i > 0) Spacer(GlanceModifier.width(TileGap))
-                    val icon = categories.firstOrNull { it.id == b.categoryId }?.icon.orEmpty()
-                    QuickTile(b, icon, b.id == selectedId, compact, tileWidth, GlanceModifier.defaultWeight())
+                rowCells.forEach { i ->
+                    if (i < shown.size) {
+                        val button = shown[i]
+                        val icon = categories.firstOrNull { it.id == button.categoryId }?.icon.orEmpty()
+                        QuickTile(
+                            button, icon, button.id == selectedId, tileHeight, cellWidth,
+                            GlanceModifier.defaultWeight()
+                        )
+                    } else {
+                        CustomTile(tileHeight, GlanceModifier.defaultWeight().clickable(openCustom))
+                    }
                 }
-                if (pair.size == 1) {
-                    Spacer(GlanceModifier.width(TileGap))
-                    Spacer(GlanceModifier.defaultWeight())
-                }
+                repeat(columns - rowCells.size) { Spacer(GlanceModifier.defaultWeight()) }
+            }
+        }
+
+        if (wideCustom) {
+            Row(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .height(CustomHeight)
+                    .background(ImageProvider(R.drawable.widget_bg_pill))
+                    .clickable(openCustom),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_add),
+                    contentDescription = null,
+                    modifier = GlanceModifier.size(20.dp),
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary)
+                )
+                Spacer(GlanceModifier.width(6.dp))
+                Text(
+                    "Custom amount",
+                    style = TextStyle(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = GlanceTheme.colors.primary
+                    )
+                )
             }
         }
     }
 }
 
+// Like the Home tile: emoji, name, amount. Short tiles put the emoji beside the name.
 @Composable
 fun QuickTile(
     b: QuickButton,
     icon: String,
     selected: Boolean,
-    compact: Boolean,
-    tileWidth: Dp,
+    height: Dp,
+    width: Dp,
     modifier: GlanceModifier
 ) {
-    // A tile is raised; the chosen one is pressed in with a holographic outline
-    val bg = if (selected) R.drawable.widget_neu_tile_selected else R.drawable.widget_neu_tile
-    val titleColor = if (selected) GlanceTheme.colors.primary else GlanceTheme.colors.onSurface
-    val amountColor = GlanceTheme.colors.primary
-
-    val nameRoom = tileWidth - (TileHPadding + TileInset) * 2 - (if (icon.isBlank()) 0.dp else IconRoom)
-    val maxChars = (nameRoom.value / NAME_CHAR_WIDTH_DP).toInt().coerceAtLeast(4)
+    val bg = if (selected) R.drawable.widget_bg_tile_pressed else R.drawable.widget_bg_tile
+    val stacked = height >= 80.dp
+    val maxChars = ((width - ShadowRoom * 2 - 6.dp).value / CHAR_WIDTH_DP).toInt().coerceAtLeast(4)
+    val emoji = icon.ifBlank { "\uD83D\uDCB8" }
+    val name = b.label.ifBlank { "Quick" }
 
     Column(
         modifier = modifier
+            .height(height)
             .background(ImageProvider(bg))
-            .padding(horizontal = TileHPadding + TileInset, vertical = (if (compact) 6.dp else 9.dp) + TileInset)
-            .clickable(actionRunCallback<SelectAction>(actionParametersOf(ButtonIdKey to b.id)))
+            .clickable(actionRunCallback<SelectAction>(actionParametersOf(ButtonIdKey to b.id))),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (icon.isNotBlank()) {
-                Text(icon, maxLines = 1, style = TextStyle(fontSize = 13.sp))
-                Spacer(GlanceModifier.width(4.dp))
-            }
-            Text(
-                b.label.ellipsize(maxChars),
-                maxLines = 1,
-                modifier = GlanceModifier.defaultWeight(),
-                style = TextStyle(
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor
-                )
+        if (stacked) Text(emoji, maxLines = 1, style = TextStyle(fontSize = 20.sp))
+        Text(
+            if (stacked) name.ellipsize(maxChars) else emoji + " " + name.ellipsize((maxChars - 3).coerceAtLeast(3)),
+            maxLines = 1,
+            style = TextStyle(
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = GlanceTheme.colors.onSurface
             )
-        }
+        )
         Text(
             money(b.amount),
             maxLines = 1,
-            style = TextStyle(fontSize = 12.sp, color = amountColor)
+            style = TextStyle(
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = GlanceTheme.colors.primary
+            )
+        )
+    }
+}
+
+@Composable
+fun CustomTile(height: Dp, modifier: GlanceModifier) {
+    Column(
+        modifier = modifier
+            .height(height)
+            .background(ImageProvider(R.drawable.widget_bg_tile_holo)),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_add),
+            contentDescription = "Add expense",
+            modifier = GlanceModifier.size(if (height >= 80.dp) 30.dp else 20.dp),
+            colorFilter = ColorFilter.tint(GlanceTheme.colors.primary)
+        )
+        Text(
+            "Custom",
+            style = TextStyle(
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = GlanceTheme.colors.primary
+            )
         )
     }
 }

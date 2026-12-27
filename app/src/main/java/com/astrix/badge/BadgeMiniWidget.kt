@@ -84,8 +84,8 @@ fun MiniWidgetContent(today: Double) {
     Row(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_neu_card))
-            .padding(horizontal = 14.dp + 6.dp, vertical = 6.dp),
+            .background(ImageProvider(R.drawable.widget_bg_card))
+            .padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = GlanceModifier.defaultWeight()) {
@@ -94,7 +94,7 @@ fun MiniWidgetContent(today: Double) {
                 style = TextStyle(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
-                    color = GlanceTheme.colors.onSurfaceVariant
+                    color = GlanceTheme.colors.primary
                 )
             )
             Text(
@@ -103,7 +103,7 @@ fun MiniWidgetContent(today: Double) {
                 style = TextStyle(
                     fontSize = totalSize,
                     fontWeight = FontWeight.Bold,
-                    color = GlanceTheme.colors.primary
+                    color = GlanceTheme.colors.onSurface
                 )
             )
             if (showHint) {
@@ -122,8 +122,8 @@ fun MiniWidgetContent(today: Double) {
 
         Box(
             modifier = GlanceModifier
-                .size(48.dp)
-                .background(ImageProvider(R.drawable.widget_neu_circle))
+                .size(if (LocalSize.current.height >= 70.dp) 58.dp else 52.dp)
+                .background(ImageProvider(R.drawable.widget_bg_circle))
                 .clickable(actionStartActivity(Intent(context, QuickAddActivity::class.java))),
             contentAlignment = Alignment.Center
         ) {
