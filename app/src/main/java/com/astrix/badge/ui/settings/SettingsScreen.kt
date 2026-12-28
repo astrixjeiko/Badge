@@ -90,12 +90,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
@@ -103,6 +106,7 @@ import androidx.core.net.toUri
 import com.astrix.badge.CREDITS_NAME
 import com.astrix.badge.GITHUB_OWNER
 import com.astrix.badge.GITHUB_REPO
+import com.astrix.badge.R
 import com.astrix.badge.UpdateDialog
 import com.astrix.badge.Updates
 import com.astrix.badge.data.account.GoogleAccountStore
@@ -243,7 +247,7 @@ fun SettingsScreen(
     LazyColumn(
         modifier = Modifier.weight(1f),
         state = listState,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Account
@@ -376,16 +380,18 @@ fun SettingsScreen(
         item(key = "export") { ExportButton() }
 
         // About
+        item(key = "label-legal") { SectionLabel("Legal") }
+        item(key = "legal") { LegalSection() }
+
         item(key = "label-about") { SectionLabel("About") }
-        item(key = "update-check") { SettingsCard { UpdateCheckToggle() } }
-        item(key = "updates") { UpdateRow() }
         item(key = "tutorial") {
             NeuButton(
                 onClick = { vm.startTour() },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Replay tutorial") }
         }
-        item(key = "about") { AboutSection() }
+        // 8dp here plus the list's 12dp spacing matches the space under the card
+        item(key = "about") { Box(Modifier.padding(top = 8.dp)) { AboutSection() } }
     }
     }
 
@@ -417,7 +423,7 @@ fun SettingsScreen(
 private fun currencyName(symbol: String): String =
     CurrencyStore.options.firstOrNull { it.second == symbol }?.first ?: symbol
 
-// Selected rows pop out of the page, the others sit sunken into it
+// Rows are flat; only the selected one rises out of the page
 @Composable
 private fun CurrencyOption(name: String, symbol: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(20.dp)
@@ -426,11 +432,10 @@ private fun CurrencyOption(name: String, symbol: String, selected: Boolean, onCl
         animationSpec = if (AnimationStore.enabled) tween(320) else snap(),
         label = "currency-lift"
     )
-    // First half: the well flattens out. Second half: the surface rises.
-    val surface = if (lift > 0.5f) {
-        Modifier.neuRaised(shape, 6.dp * (lift * 2f - 1f) + 0.1.dp).holoBorder(shape, 1.dp, (lift * 2f - 1f) * 0.8f)
+    val surface = if (lift > 0.01f) {
+        Modifier.neuRaised(shape, 6.dp * lift).holoBorder(shape, 1.dp, 0.8f * lift)
     } else {
-        Modifier.neuInset(shape, depth = 6.dp * (1f - lift * 2f) + 0.1.dp)
+        Modifier
     }
     Row(
         Modifier
@@ -443,7 +448,7 @@ private fun CurrencyOption(name: String, symbol: String, selected: Boolean, onCl
                 role = Role.RadioButton,
                 onClick = onClick
             )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -500,16 +505,31 @@ private fun CurrencyRow() {
     if (open) {
         val chosen = CurrencyStore.options.indexOfFirst { it.second == CurrencyStore.symbol }
         val currencyList = rememberLazyListState((chosen - 2).coerceAtLeast(0))
-        AlertDialog(
+        // Our own dialog, so the list can use nearly the whole screen width
+        Dialog(
             onDismissRequest = { open = false },
-            containerColor = MaterialTheme.colorScheme.background,
-            title = { Text("Currency") },
-            text = {
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Column(
+                Modifier
+                    .padding(horizontal = 16.dp, vertical = 24.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(top = 22.dp, bottom = 10.dp)
+            ) {
+                Text(
+                    "Currency",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 32.dp)
+                )
+                Spacer(Modifier.height(8.dp))
                 LazyColumn(
                     state = currencyList,
-                    modifier = Modifier.heightIn(max = 420.dp),
-                    contentPadding = PaddingValues(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.weight(1f, fill = false).heightIn(max = 480.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     items(CurrencyStore.options, key = { it.second }) { (name, symbol) ->
                         CurrencyOption(name, symbol, CurrencyStore.symbol == symbol) {
@@ -517,9 +537,12 @@ private fun CurrencyRow() {
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { open = false }) { Text("Done") } }
-        )
+                TextButton(
+                    onClick = { open = false },
+                    modifier = Modifier.align(Alignment.End).padding(end = 16.dp)
+                ) { Text("Done") }
+            }
+        }
     }
 }
 
@@ -1543,14 +1566,15 @@ private fun UpdateRow() {
     }
 }
 
+// Version, update settings and the project link together in one card
 @Composable
 private fun AboutSection() {
     val context = LocalContext.current
-    Column(
-        Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    SettingsCard {
+        UpdateCheckToggle()
+        Spacer(Modifier.height(16.dp))
+        UpdateRow()
+        Spacer(Modifier.height(12.dp))
         NeuButton(
             onClick = {
                 context.startActivity(
@@ -1561,13 +1585,21 @@ private fun AboutSection() {
                 )
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("View on GitHub") }
+        ) {
+            Icon(
+                painterResource(R.drawable.ic_github),
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text("View on GitHub")
+        }
         Text(
-            "Badge v" + Updates.currentVersion(context) + " · ©2026 " + CREDITS_NAME,
+            "Badge v" + Updates.currentVersion(context) + " \u00B7 \u00A92026 " + CREDITS_NAME,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 20.dp)
+            modifier = Modifier.fillMaxWidth().padding(top = 20.dp)
         )
     }
 }

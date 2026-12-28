@@ -18,6 +18,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:configChanges="uiMode"
             android:theme="@style/Theme.Badge.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -31,6 +32,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:taskAffinity=""
+            android:configChanges="uiMode"
             android:theme="@style/Theme.Badge.Translucent" />
 
         <receiver
