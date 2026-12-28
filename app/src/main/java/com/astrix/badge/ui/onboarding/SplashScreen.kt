@@ -1,6 +1,5 @@
 package com.astrix.badge.ui.onboarding
 
-import android.app.Activity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -37,13 +36,12 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import com.astrix.badge.R
+import com.astrix.badge.ui.theme.LocalNeu
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -103,29 +101,35 @@ fun SplashOverlay(ready: Boolean, onFinished: () -> Unit) {
         label = "pearl-pulse"
     )
 
-    // The splash is always dark, so its status bar icons stay light until it leaves
-    val view = LocalView.current
-    DisposableEffect(Unit) {
-        val bars = (view.context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
-        val previous = bars?.isAppearanceLightStatusBars ?: false
-        bars?.isAppearanceLightStatusBars = false
-        onDispose { bars?.isAppearanceLightStatusBars = previous }
-    }
+    val dark = LocalNeu.current.isDark
 
     Box(
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = 1f - exit.value }
-            .background(Color(0xFF0E1217))
+            .background(if (dark) Color(0xFF0E1217) else Color(0xFFE4E9EF))
             // Taps must not reach the app underneath
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
-        Image(
-            bitmap = background,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = intro.value }
-        )
+        if (dark) {
+            Image(
+                bitmap = background,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = intro.value }
+            )
+        } else {
+            // The dark artwork is replaced by a soft holographic wash on the light page colour
+            Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = intro.value }) {
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(Color(0x332DD4BF), Color(0x1FC084FC), Color.Transparent),
+                        center = Offset(size.width, 0f),
+                        radius = size.width * 1.1f
+                    )
+                )
+            }
+        }
         Canvas(
             Modifier
                 .align(Alignment.Center)
@@ -144,7 +148,7 @@ fun SplashOverlay(ready: Boolean, onFinished: () -> Unit) {
             fun DrawScope.layer(image: ImageBitmap, alpha: Float = 1f) =
                 drawImage(image, dstSize = full, alpha = alpha)
 
-            layer(glow, intro.value)
+            layer(glow, intro.value * if (dark) 1f else 0.45f)
             layer(vessel)
 
             // The liquid rises from below the vessel, swaying side to side as it goes

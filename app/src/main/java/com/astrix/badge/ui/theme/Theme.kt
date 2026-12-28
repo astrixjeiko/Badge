@@ -2,7 +2,9 @@ package com.astrix.badge.ui.theme
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.UiModeManager
 import android.content.Context
+import android.os.Build
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.InteractionSource
@@ -15,6 +17,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -103,6 +106,20 @@ object ThemeStore {
         context.getSharedPreferences("badge_prefs", Context.MODE_PRIVATE)
             .edit { putInt("theme_mode", value) }
         mode = value
+        applyToSystem(context)
+    }
+
+    // Android draws its own first splash before the app runs, so it has to be told the choice.
+    // Possible from Android 12; older versions follow the phone for that first instant.
+    fun applyToSystem(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        context.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(
+            when (mode) {
+                LIGHT -> UiModeManager.MODE_NIGHT_NO
+                DARK -> UiModeManager.MODE_NIGHT_YES
+                else -> UiModeManager.MODE_NIGHT_AUTO
+            }
+        )
     }
 }
 
@@ -111,6 +128,8 @@ object ThemeStore {
 fun BadgeTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     remember { ThemeStore.load(context) }
+    // Also covers a choice saved before the system was told about it
+    LaunchedEffect(Unit) { ThemeStore.applyToSystem(context) }
     val darkTheme = when (ThemeStore.mode) {
         ThemeStore.LIGHT -> false
         ThemeStore.DARK -> true

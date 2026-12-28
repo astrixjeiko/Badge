@@ -355,11 +355,11 @@ private fun SegmentIcon(icon: ImageVector, accent: Color, active: Boolean) {
             .drawBehind {
                 drawCircle(
                     Brush.radialGradient(
-                        listOf(accent.copy(alpha = 0.55f * glow), Color.Transparent),
+                        listOf(accent.copy(alpha = 0.22f * glow), Color.Transparent),
                         center = center,
-                        radius = size.width
+                        radius = size.width * 0.7f
                     ),
-                    radius = size.width
+                    radius = size.width * 0.7f
                 )
             }
     )
