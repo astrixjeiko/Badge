@@ -17,7 +17,29 @@ const val MAX_QUICK_BUTTONS = 8
 const val RECENT_LIMIT = 5
 
 object CurrencyStore {
-    val options = listOf("₱", "$", "€", "£", "¥", "₩", "₹")
+    // Name to symbol, in alphabetical order. The symbol is what gets saved.
+    val options = listOf(
+        "Baht" to "\u0E3F",
+        "Dirham" to "AED",
+        "Dollar" to "$",
+        "Dong" to "\u20AB",
+        "Euro" to "\u20AC",
+        "Franc" to "CHF",
+        "Lira" to "\u20BA",
+        "Naira" to "\u20A6",
+        "Peso" to "\u20B1",
+        "Pound" to "\u00A3",
+        "Rand" to "R",
+        "Real" to "R$",
+        "Ringgit" to "RM",
+        "Riyal" to "SAR",
+        "Rupee" to "\u20B9",
+        "Rupiah" to "Rp",
+        "Taka" to "\u09F3",
+        "Won" to "\u20A9",
+        "Yen" to "\u00A5",
+        "Yuan" to "CN\u00A5"
+    )
 
     var symbol by mutableStateOf("₱")
         private set
@@ -34,7 +56,12 @@ object CurrencyStore {
     }
 }
 
-fun money(v: Double): String = CurrencyStore.symbol + "%,.2f".format(v)
+// Letter symbols such as RM or CHF get a space before the number
+fun money(v: Double): String {
+    val symbol = CurrencyStore.symbol
+    val gap = if (symbol.last().isLetter()) " " else ""
+    return symbol + gap + "%,.2f".format(v)
+}
 
 fun formatTime(timestamp: Long): String =
     SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(timestamp))

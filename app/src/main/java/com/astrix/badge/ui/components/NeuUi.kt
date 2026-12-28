@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -64,6 +66,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -274,7 +277,8 @@ fun NeuSegmented(
     options: List<String>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    icons: List<Pair<ImageVector, Color>>? = null
 ) {
     val outer = RoundedCornerShape(50)
     Box(
@@ -316,18 +320,49 @@ fun NeuSegmented(
                             ) { onSelect(i) },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                            color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            icons?.getOrNull(i)?.let { (icon, accent) ->
+                                SegmentIcon(icon, accent, on)
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                                color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+// Grey until chosen, then it takes its colour and glows
+@Composable
+private fun SegmentIcon(icon: ImageVector, accent: Color, active: Boolean) {
+    val time = if (AnimationStore.enabled) 300 else 0
+    val glow by animateFloatAsState(if (active) 1f else 0f, tween(time), label = "icon-glow")
+    val tint = lerp(MaterialTheme.colorScheme.onSurfaceVariant, accent, glow)
+    Icon(
+        icon,
+        contentDescription = null,
+        tint = tint,
+        modifier = Modifier
+            .size(18.dp)
+            .drawBehind {
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(accent.copy(alpha = 0.55f * glow), Color.Transparent),
+                        center = center,
+                        radius = size.width
+                    ),
+                    radius = size.width
+                )
+            }
+    )
 }
 
 // An inset pill of small text (budget status, ranges, counts)

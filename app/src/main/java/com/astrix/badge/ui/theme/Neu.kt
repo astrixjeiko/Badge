@@ -154,14 +154,15 @@ fun Modifier.neuRaised(
 @SuppressLint("UnnecessaryComposedModifier")
 fun Modifier.neuInset(
     shape: Shape = RoundedCornerShape(NeuCorner - 4.dp),
-    overContent: Boolean = false
+    overContent: Boolean = false,
+    depth: Dp = 6.dp
 ): Modifier = composed {
     val n = LocalNeu.current
     drawWithCache {
         val path = shape.createOutline(size, layoutDirection, this).toAndroidPath()
-        val depth = 6.dp.toPx()
-        val offset = depth * 0.8f
-        val blur = depth * 1.4f
+        val d = depth.toPx()
+        val offset = d * 0.8f
+        val blur = d * 1.4f
         val margin = (offset + blur) * 2f
         val darkFrame = android.graphics.Path().apply {
             fillType = android.graphics.Path.FillType.EVEN_ODD

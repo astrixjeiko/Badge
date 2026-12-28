@@ -22,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,10 +33,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -46,11 +49,14 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -77,6 +83,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -246,6 +253,11 @@ fun SettingsScreen(
             val themeScope = rememberCoroutineScope()
             NeuSegmented(
                 options = listOf("System", "Light", "Dark"),
+                icons = listOf(
+                    Icons.Filled.BrightnessAuto to MaterialTheme.colorScheme.primary,
+                    Icons.Filled.LightMode to Color(0xFFF2A81D),
+                    Icons.Filled.DarkMode to Color(0xFFC084FC)
+                ),
                 selected = ThemeStore.mode,
                 onSelect = {
                     ThemeStore.set(context, it)
@@ -402,15 +414,52 @@ fun SettingsScreen(
     }
 }
 
-private fun currencyName(symbol: String): String = when (symbol) {
-    "â‚±" -> "Philippine peso"
-    "$" -> "US dollar"
-    "â‚¬" -> "Euro"
-    "Â£" -> "British pound"
-    "Â¥" -> "Yen / Yuan"
-    "â‚©" -> "Korean won"
-    "â‚¹" -> "Indian rupee"
-    else -> symbol
+private fun currencyName(symbol: String): String =
+    CurrencyStore.options.firstOrNull { it.second == symbol }?.first ?: symbol
+
+// Selected rows pop out of the page, the others sit sunken into it
+@Composable
+private fun CurrencyOption(name: String, symbol: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    val lift by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = if (AnimationStore.enabled) tween(320) else snap(),
+        label = "currency-lift"
+    )
+    // First half: the well flattens out. Second half: the surface rises.
+    val surface = if (lift > 0.5f) {
+        Modifier.neuRaised(shape, 6.dp * (lift * 2f - 1f) + 0.1.dp).holoBorder(shape, 1.dp, (lift * 2f - 1f) * 0.8f)
+    } else {
+        Modifier.neuInset(shape, depth = 6.dp * (1f - lift * 2f) + 0.1.dp)
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(surface)
+            .clip(shape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            name,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            symbol,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
 }
 
 // One row showing the current currency; tapping it opens the list to pick another
@@ -449,38 +498,27 @@ private fun CurrencyRow() {
     }
 
     if (open) {
+        val chosen = CurrencyStore.options.indexOfFirst { it.second == CurrencyStore.symbol }
+        val currencyList = rememberLazyListState((chosen - 2).coerceAtLeast(0))
         AlertDialog(
             onDismissRequest = { open = false },
+            containerColor = MaterialTheme.colorScheme.background,
             title = { Text("Currency") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CurrencyStore.options.forEach { symbol ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .clickable(role = Role.RadioButton) {
-                                    CurrencyStore.set(context, symbol)
-                                    open = false
-                                }
-                                .padding(vertical = 8.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(Modifier.size(40.dp).neuRaised(CircleShape, 4.dp), contentAlignment = Alignment.Center) {
-                                Text(symbol, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            }
-                            Spacer(Modifier.width(14.dp))
-                            Text(
-                                currencyName(symbol),
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f)
-                            )
-                            NeuRadio(selected = CurrencyStore.symbol == symbol)
+                LazyColumn(
+                    state = currencyList,
+                    modifier = Modifier.heightIn(max = 420.dp),
+                    contentPadding = PaddingValues(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(CurrencyStore.options, key = { it.second }) { (name, symbol) ->
+                        CurrencyOption(name, symbol, CurrencyStore.symbol == symbol) {
+                            CurrencyStore.set(context, symbol)
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { open = false }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { open = false }) { Text("Done") } }
         )
     }
 }
@@ -522,7 +560,7 @@ private fun CategoryRow(
     ) {
         dragHandle()
         Box(Modifier.size(38.dp).neuRaised(CircleShape, 4.dp), contentAlignment = Alignment.Center) {
-            Text(category.icon.ifBlank { "â€¢" }, fontSize = 18.sp)
+            Text(category.icon.ifBlank { "•" }, fontSize = 18.sp)
         }
         Spacer(Modifier.width(12.dp))
         Text(
@@ -1121,7 +1159,7 @@ private fun LinkedAccountCard(account: LinkedAccount, restoring: Boolean) {
                     list.forEachIndexed { i, b ->
                         AccountMenuRow(
                             title = formatBackupTime(parseDriveTime(b.modifiedTime)),
-                            subtitle = (if (i == 0) "Latest Â· " else "") + formatSize(b.size),
+                            subtitle = (if (i == 0) "Latest · " else "") + formatSize(b.size),
                             leading = { MenuIcon(Icons.Default.History) },
                             onClick = {
                                 choices = null
@@ -1481,7 +1519,7 @@ private fun UpdateRow() {
         ) {
             Text(
                 when {
-                    Updates.checking -> "Checkingâ€¦"
+                    Updates.checking -> "Checking…"
                     info != null -> "Update available: " + info.version
                     else -> "Check for updates"
                 }
@@ -1525,7 +1563,7 @@ private fun AboutSection() {
             modifier = Modifier.fillMaxWidth()
         ) { Text("View on GitHub") }
         Text(
-            "Badge v" + Updates.currentVersion(context) + " Â· Â©2026 " + CREDITS_NAME,
+            "Badge v" + Updates.currentVersion(context) + " · ©2026 " + CREDITS_NAME,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

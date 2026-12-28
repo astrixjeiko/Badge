@@ -255,7 +255,7 @@ private fun QuickTile(icon: String, label: String, amount: Double, onClick: () -
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly
     ) {
-        Text(icon.ifBlank { "ðŸ’¸" }, fontSize = 22.sp)
+        Text(icon.ifBlank { "💸" }, fontSize = 22.sp)
         Text(
             label.ifBlank { "Quick" },
             style = MaterialTheme.typography.labelMedium,
