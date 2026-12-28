@@ -126,6 +126,7 @@ import com.astrix.badge.data.util.CurrencyStore
 import com.astrix.badge.data.util.MAX_QUICK_BUTTONS
 import com.astrix.badge.data.util.display
 import com.astrix.badge.data.util.money
+import com.astrix.badge.refreshAllWidgets
 import com.astrix.badge.runBackup
 import com.astrix.badge.scheduleAutoBackup
 import com.astrix.badge.ui.components.ACCOUNT_COLORS
@@ -242,10 +243,14 @@ fun SettingsScreen(
         item(key = "label-appearance") { SectionLabel("Appearance", first = true) }
         item(key = "theme") {
             val context = LocalContext.current
+            val themeScope = rememberCoroutineScope()
             NeuSegmented(
                 options = listOf("System", "Light", "Dark"),
                 selected = ThemeStore.mode,
-                onSelect = { ThemeStore.set(context, it) }
+                onSelect = {
+                    ThemeStore.set(context, it)
+                    themeScope.launch { refreshAllWidgets(context.applicationContext) }
+                }
             )
         }
         item(key = "label-account") { SectionLabel("Account") }

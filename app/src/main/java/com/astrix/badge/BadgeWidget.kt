@@ -63,6 +63,7 @@ import com.astrix.badge.data.util.ellipsize
 import com.astrix.badge.data.util.money
 import com.astrix.badge.ui.theme.DarkColors
 import com.astrix.badge.ui.theme.LightColors
+import com.astrix.badge.ui.theme.ThemeStore
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
@@ -73,6 +74,44 @@ val MessageKey = stringPreferencesKey("message")
 val MessageStampKey = longPreferencesKey("message_stamp")
 
 val BadgeWidgetColors = ColorProviders(light = LightColors, dark = DarkColors)
+private val LightWidgetColors = ColorProviders(light = LightColors, dark = LightColors)
+private val DarkWidgetColors = ColorProviders(light = DarkColors, dark = DarkColors)
+
+// The colours for the appearance chosen in Settings. System keeps following the phone.
+fun widgetColors() = when (ThemeStore.mode) {
+    ThemeStore.LIGHT -> LightWidgetColors
+    ThemeStore.DARK -> DarkWidgetColors
+    else -> BadgeWidgetColors
+}
+
+// The matching background picture: forced light, forced dark, or the one that follows the phone
+fun themed(auto: Int, light: Int, dark: Int): Int = when (ThemeStore.mode) {
+    ThemeStore.LIGHT -> light
+    ThemeStore.DARK -> dark
+    else -> auto
+}
+
+fun cardBg() = themed(
+    R.drawable.widget_bg_card, R.drawable.widget_bg_card_light, R.drawable.widget_bg_card_dark
+)
+fun glowBg() = themed(
+    R.drawable.widget_bg_glow, R.drawable.widget_bg_glow_light, R.drawable.widget_bg_glow_dark
+)
+fun pillBg() = themed(
+    R.drawable.widget_bg_pill, R.drawable.widget_bg_pill_light, R.drawable.widget_bg_pill_dark
+)
+fun circleBg() = themed(
+    R.drawable.widget_bg_circle, R.drawable.widget_bg_circle_light, R.drawable.widget_bg_circle_dark
+)
+fun tileBg() = themed(
+    R.drawable.widget_bg_tile, R.drawable.widget_bg_tile_light, R.drawable.widget_bg_tile_dark
+)
+fun tileHoloBg() = themed(
+    R.drawable.widget_bg_tile_holo, R.drawable.widget_bg_tile_holo_light, R.drawable.widget_bg_tile_holo_dark
+)
+fun tilePressedBg() = themed(
+    R.drawable.widget_bg_tile_pressed, R.drawable.widget_bg_tile_pressed_light, R.drawable.widget_bg_tile_pressed_dark
+)
 
 // The background images carry their soft shadows inside their own bounds, so these sizes include them
 private val CardPad = 12.dp       // card shadow room (6dp) plus breathing room
@@ -92,6 +131,7 @@ class BadgeWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         CurrencyStore.load(context)
+        ThemeStore.load(context)
         val dao = BadgeDatabase.get(context).dao()
         provideContent {
             val prefs = currentState<Preferences>()
@@ -100,7 +140,7 @@ class BadgeWidget : GlanceAppWidget() {
             val allButtons by dao.observeQuickButtons().collectAsState(initial = emptyList())
             val categories by dao.observeCategories().collectAsState(initial = emptyList())
             val today by dao.observeTotalSince(Periods.startOf("DAY")).collectAsState(initial = 0.0)
-            GlanceTheme(colors = BadgeWidgetColors) {
+            GlanceTheme(colors = widgetColors()) {
                 WidgetContent(allButtons, categories, today, selectedId, message)
             }
         }
@@ -139,12 +179,12 @@ fun WidgetContent(
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_bg_card)),
+            .background(ImageProvider(cardBg())),
         contentAlignment = Alignment.TopEnd
     ) {
     Box(modifier = GlanceModifier.padding(6.dp)) {
         Image(
-            provider = ImageProvider(R.drawable.widget_bg_glow),
+            provider = ImageProvider(glowBg()),
             contentDescription = null,
             modifier = GlanceModifier.size(glowSize)
         )
@@ -182,7 +222,7 @@ fun WidgetContent(
                 Box(
                     modifier = GlanceModifier
                         .height(HeaderHeight)
-                        .background(ImageProvider(R.drawable.widget_bg_pill))
+                        .background(ImageProvider(pillBg()))
                         .padding(horizontal = 22.dp)
                         .clickable(actionRunCallback<ConfirmAction>()),
                     contentAlignment = Alignment.Center
@@ -203,7 +243,7 @@ fun WidgetContent(
                 Box(
                     modifier = GlanceModifier
                         .size(HeaderHeight)
-                        .background(ImageProvider(R.drawable.widget_bg_circle))
+                        .background(ImageProvider(circleBg()))
                         .clickable(openCustom),
                     contentAlignment = Alignment.Center
                 ) {
@@ -272,7 +312,7 @@ fun WidgetContent(
                 modifier = GlanceModifier
                     .fillMaxWidth()
                     .height(CustomHeight)
-                    .background(ImageProvider(R.drawable.widget_bg_pill))
+                    .background(ImageProvider(pillBg()))
                     .clickable(openCustom),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalAlignment = Alignment.CenterVertically
@@ -308,7 +348,7 @@ fun QuickTile(
     width: Dp,
     modifier: GlanceModifier
 ) {
-    val bg = if (selected) R.drawable.widget_bg_tile_pressed else R.drawable.widget_bg_tile
+    val bg = if (selected) tilePressedBg() else tileBg()
     val stacked = height >= 80.dp
     val maxChars = ((width - ShadowRoom * 2 - 6.dp).value / CHAR_WIDTH_DP).toInt().coerceAtLeast(4)
     val emoji = icon.ifBlank { "\uD83D\uDCB8" }
@@ -349,7 +389,7 @@ fun CustomTile(height: Dp, modifier: GlanceModifier) {
     Column(
         modifier = modifier
             .height(height)
-            .background(ImageProvider(R.drawable.widget_bg_tile_holo)),
+            .background(ImageProvider(tileHoloBg())),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

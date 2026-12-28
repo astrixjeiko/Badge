@@ -39,6 +39,7 @@ import com.astrix.badge.data.local.BadgeDatabase
 import com.astrix.badge.data.util.CurrencyStore
 import com.astrix.badge.data.util.Periods
 import com.astrix.badge.data.util.money
+import com.astrix.badge.ui.theme.ThemeStore
 
 // Redraws both widgets; call this whenever an expense changes
 suspend fun refreshAllWidgets(context: Context) {
@@ -53,10 +54,11 @@ class BadgeMiniWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         CurrencyStore.load(context)
+        ThemeStore.load(context)
         val dao = BadgeDatabase.get(context).dao()
         provideContent {
             val today by dao.observeTotalSince(Periods.startOf("DAY")).collectAsState(initial = 0.0)
-            GlanceTheme(colors = BadgeWidgetColors) {
+            GlanceTheme(colors = widgetColors()) {
                 MiniWidgetContent(today)
             }
         }
@@ -84,7 +86,7 @@ fun MiniWidgetContent(today: Double) {
     Row(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(ImageProvider(R.drawable.widget_bg_card))
+            .background(ImageProvider(cardBg()))
             .padding(start = 22.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -113,7 +115,7 @@ fun MiniWidgetContent(today: Double) {
         Box(
             modifier = GlanceModifier
                 .size(buttonSize)
-                .background(ImageProvider(R.drawable.widget_bg_circle))
+                .background(ImageProvider(circleBg()))
                 .clickable(actionStartActivity(Intent(context, QuickAddActivity::class.java))),
             contentAlignment = Alignment.Center
         ) {
