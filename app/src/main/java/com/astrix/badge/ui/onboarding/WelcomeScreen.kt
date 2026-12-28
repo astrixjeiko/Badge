@@ -34,7 +34,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.astrix.badge.R
-import com.astrix.badge.ui.theme.DarkColors
 import com.astrix.badge.ui.theme.Typography
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -50,7 +49,7 @@ fun WelcomeScreen(
 ) {
     BackHandler(enabled = true) { } // block back while the welcome screen shows
 
-    MaterialTheme(colorScheme = DarkColors, typography = Typography) {
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = Typography) {
         val lift = remember { Animatable(if (animations) 0f else 1f) }
         val show = remember { Animatable(if (animations) 0f else 1f) }
         var contentPx by remember { mutableIntStateOf(0) }
@@ -130,7 +129,7 @@ fun WelcomeScreen(
                         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     }
                     Text(
-                        if (busy) (status ?: "Signing in…")
+                        if (busy) (status ?: "Signing inâ€¦")
                         else "You can link a Google account later in Settings.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

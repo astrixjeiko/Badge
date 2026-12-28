@@ -145,6 +145,7 @@ import com.astrix.badge.ui.components.NeuButton
 import com.astrix.badge.ui.components.NeuCard
 import com.astrix.badge.ui.components.NeuChip
 import com.astrix.badge.ui.components.NeuRadio
+import com.astrix.badge.ui.components.NeuSegmented
 import com.astrix.badge.ui.components.NeuSwitch
 import com.astrix.badge.ui.components.OutlinedTextField
 import com.astrix.badge.ui.components.RowActionButton
@@ -156,6 +157,7 @@ import com.astrix.badge.ui.components.liquid.AnimationStore
 import com.astrix.badge.ui.onboarding.LocalTourTargets
 import com.astrix.badge.ui.onboarding.TourTarget
 import com.astrix.badge.ui.onboarding.tourTarget
+import com.astrix.badge.ui.theme.ThemeStore
 import com.astrix.badge.ui.theme.holoBorder
 import com.astrix.badge.ui.theme.neuInset
 import com.astrix.badge.ui.theme.neuRaised
@@ -225,7 +227,7 @@ fun SettingsScreen(
     }
 
     val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = if (vm.showTour.collectAsState().value) 8 else 0
+        initialFirstVisibleItemIndex = if (vm.showTour.collectAsState().value) 10 else 0
     )
 
     Column(Modifier.fillMaxSize().padding(top = LocalTopInset.current)) {
@@ -237,7 +239,16 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Account
-        item(key = "label-account") { SectionLabel("Account", first = true) }
+        item(key = "label-appearance") { SectionLabel("Appearance", first = true) }
+        item(key = "theme") {
+            val context = LocalContext.current
+            NeuSegmented(
+                options = listOf("System", "Light", "Dark"),
+                selected = ThemeStore.mode,
+                onSelect = { ThemeStore.set(context, it) }
+            )
+        }
+        item(key = "label-account") { SectionLabel("Account") }
         item(key = "google") { GoogleAccountCard(onSignedIn, restoring, restoreStatus) }
         item(key = "auto-backup") { SettingsCard { AutoBackupToggle(vm) } }
 
@@ -387,13 +398,13 @@ fun SettingsScreen(
 }
 
 private fun currencyName(symbol: String): String = when (symbol) {
-    "₱" -> "Philippine peso"
+    "â‚±" -> "Philippine peso"
     "$" -> "US dollar"
-    "€" -> "Euro"
-    "£" -> "British pound"
-    "¥" -> "Yen / Yuan"
-    "₩" -> "Korean won"
-    "₹" -> "Indian rupee"
+    "â‚¬" -> "Euro"
+    "Â£" -> "British pound"
+    "Â¥" -> "Yen / Yuan"
+    "â‚©" -> "Korean won"
+    "â‚¹" -> "Indian rupee"
     else -> symbol
 }
 
@@ -506,7 +517,7 @@ private fun CategoryRow(
     ) {
         dragHandle()
         Box(Modifier.size(38.dp).neuRaised(CircleShape, 4.dp), contentAlignment = Alignment.Center) {
-            Text(category.icon.ifBlank { "•" }, fontSize = 18.sp)
+            Text(category.icon.ifBlank { "â€¢" }, fontSize = 18.sp)
         }
         Spacer(Modifier.width(12.dp))
         Text(
@@ -1105,7 +1116,7 @@ private fun LinkedAccountCard(account: LinkedAccount, restoring: Boolean) {
                     list.forEachIndexed { i, b ->
                         AccountMenuRow(
                             title = formatBackupTime(parseDriveTime(b.modifiedTime)),
-                            subtitle = (if (i == 0) "Latest · " else "") + formatSize(b.size),
+                            subtitle = (if (i == 0) "Latest Â· " else "") + formatSize(b.size),
                             leading = { MenuIcon(Icons.Default.History) },
                             onClick = {
                                 choices = null
@@ -1465,7 +1476,7 @@ private fun UpdateRow() {
         ) {
             Text(
                 when {
-                    Updates.checking -> "Checking…"
+                    Updates.checking -> "Checkingâ€¦"
                     info != null -> "Update available: " + info.version
                     else -> "Check for updates"
                 }
@@ -1509,7 +1520,7 @@ private fun AboutSection() {
             modifier = Modifier.fillMaxWidth()
         ) { Text("View on GitHub") }
         Text(
-            "Badge v" + Updates.currentVersion(context) + " · ©2026 " + CREDITS_NAME,
+            "Badge v" + Updates.currentVersion(context) + " Â· Â©2026 " + CREDITS_NAME,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

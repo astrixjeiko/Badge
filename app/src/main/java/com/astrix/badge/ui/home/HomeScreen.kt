@@ -77,6 +77,7 @@ import com.astrix.badge.ui.onboarding.TourTarget
 import com.astrix.badge.ui.onboarding.tourTarget
 import com.astrix.badge.ui.plan.DueSection
 import com.astrix.badge.ui.theme.Holo
+import com.astrix.badge.ui.theme.LocalNeu
 import com.astrix.badge.ui.theme.holoFill
 import com.astrix.badge.ui.theme.neuRaised
 import com.astrix.badge.ui.viewmodel.BadgeViewModel
@@ -170,7 +171,7 @@ private fun SummaryCard(
         label = "card-warning"
     )
     val scheme = MaterialTheme.colorScheme
-    val shadow = Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 8f)
+    val shadow = Shadow(Color.Black.copy(alpha = if (LocalNeu.current.isDark) 0.45f else 0f), blurRadius = 8f)
 
     Box(
         modifier
@@ -254,7 +255,7 @@ private fun QuickTile(icon: String, label: String, amount: Double, onClick: () -
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly
     ) {
-        Text(icon.ifBlank { "💸" }, fontSize = 22.sp)
+        Text(icon.ifBlank { "ðŸ’¸" }, fontSize = 22.sp)
         Text(
             label.ifBlank { "Quick" },
             style = MaterialTheme.typography.labelMedium,
