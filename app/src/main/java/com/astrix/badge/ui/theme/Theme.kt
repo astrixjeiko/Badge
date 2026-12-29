@@ -1,10 +1,12 @@
 package com.astrix.badge.ui.theme
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.InteractionSource
@@ -29,7 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
-import androidx.core.view.WindowCompat
+import android.graphics.Color as AndroidColor
 
 val DarkColors = darkColorScheme(
     primary = BadgeTeal,
@@ -136,14 +138,13 @@ fun BadgeTheme(content: @Composable () -> Unit) {
         else -> isSystemInDarkTheme()
     }
 
-    // Status and navigation bar icons must contrast with the chosen theme
+    // Fully transparent system bars, so the app's own background runs behind them. The explicit
+    // light/dark styles also stop Android adding its tinted strip behind the navigation buttons.
     val view = LocalView.current
     DisposableEffect(darkTheme) {
-        (view.context as? Activity)?.window?.let { window ->
-            val bars = WindowCompat.getInsetsController(window, view)
-            bars.isAppearanceLightStatusBars = !darkTheme
-            bars.isAppearanceLightNavigationBars = !darkTheme
-        }
+        val style = if (darkTheme) SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+        (view.context as? ComponentActivity)?.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
         onDispose { }
     }
 

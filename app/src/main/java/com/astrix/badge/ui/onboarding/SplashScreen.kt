@@ -26,8 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -52,6 +53,18 @@ import kotlin.time.Duration.Companion.milliseconds
 
 // The artwork is drawn on a 1024 x 1024 grid
 private const val GRID = 1024f
+
+// Each channel minus twice the brightness, plus 249: the dark base becomes the light page colour
+private val LightArtwork = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            0.574f, -1.430f, -0.144f, 0f, 249f,
+            -0.426f, -0.430f, -0.144f, 0f, 249f,
+            -0.426f, -1.430f, 0.856f, 0f, 249f,
+            0f, 0f, 0f, 1f, 0f
+        )
+    )
+)
 
 // The animated splash: the empty wallet icon fills with liquid while the app loads.
 // The system splash shows only the dark background, so there is no still icon: this takes
@@ -111,25 +124,14 @@ fun SplashOverlay(ready: Boolean, onFinished: () -> Unit) {
             // Taps must not reach the app underneath
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
-        if (dark) {
-            Image(
-                bitmap = background,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = intro.value }
-            )
-        } else {
-            // The dark artwork is replaced by a soft holographic wash on the light page colour
-            Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = intro.value }) {
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(Color(0x332DD4BF), Color(0x1FC084FC), Color.Transparent),
-                        center = Offset(size.width, 0f),
-                        radius = size.width * 1.1f
-                    )
-                )
-            }
-        }
+        // The same artwork in both themes; light mode flips its brightness and keeps its colours
+        Image(
+            bitmap = background,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            colorFilter = if (dark) null else LightArtwork,
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = intro.value }
+        )
         Canvas(
             Modifier
                 .align(Alignment.Center)
