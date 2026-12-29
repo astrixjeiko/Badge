@@ -2,6 +2,7 @@ package com.astrix.badge
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -19,6 +20,7 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
+import androidx.glance.action.Action
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
@@ -28,6 +30,7 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
@@ -93,6 +96,9 @@ fun themed(auto: Int, light: Int, dark: Int): Int = when (ThemeStore.mode) {
 
 fun cardBg() = themed(
     R.drawable.widget_bg_card, R.drawable.widget_bg_card_light, R.drawable.widget_bg_card_dark
+)
+fun glowSqBg() = themed(
+    R.drawable.widget_bg_glow_sq, R.drawable.widget_bg_glow_sq_light, R.drawable.widget_bg_glow_sq_dark
 )
 fun glowBg() = themed(
     R.drawable.widget_bg_glow, R.drawable.widget_bg_glow_light, R.drawable.widget_bg_glow_dark
@@ -183,10 +189,13 @@ fun WidgetContent(
         contentAlignment = Alignment.TopEnd
     ) {
     Box(modifier = GlanceModifier.padding(6.dp)) {
+        // From Android 12 the widget rounds the glow itself, so it fills the card's corner exactly
+        val canRound = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         Image(
-            provider = ImageProvider(glowBg()),
+            provider = ImageProvider(if (canRound) glowSqBg() else glowBg()),
             contentDescription = null,
-            modifier = GlanceModifier.size(glowSize)
+            modifier = if (canRound) GlanceModifier.size(glowSize).cornerRadius(24.dp)
+            else GlanceModifier.size(glowSize)
         )
     }
     Column(
@@ -224,7 +233,7 @@ fun WidgetContent(
                         .height(HeaderHeight)
                         .background(ImageProvider(pillBg()))
                         .padding(horizontal = 22.dp)
-                        .clickable(actionRunCallback<ConfirmAction>()),
+                        .tap(actionRunCallback<ConfirmAction>()),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -244,7 +253,7 @@ fun WidgetContent(
                     modifier = GlanceModifier
                         .size(HeaderHeight)
                         .background(ImageProvider(circleBg()))
-                        .clickable(openCustom),
+                        .tap(openCustom),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -275,7 +284,7 @@ fun WidgetContent(
                 modifier = GlanceModifier
                     .fillMaxWidth()
                     .defaultWeight()
-                    .clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
+                    .tap(actionStartActivity(Intent(context, MainActivity::class.java))),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -300,7 +309,7 @@ fun WidgetContent(
                             GlanceModifier.defaultWeight()
                         )
                     } else {
-                        CustomTile(tileHeight, GlanceModifier.defaultWeight().clickable(openCustom))
+                        CustomTile(tileHeight, GlanceModifier.defaultWeight().tap(openCustom))
                     }
                 }
                 repeat(columns - rowCells.size) { Spacer(GlanceModifier.defaultWeight()) }
@@ -313,7 +322,7 @@ fun WidgetContent(
                     .fillMaxWidth()
                     .height(CustomHeight)
                     .background(ImageProvider(pillBg()))
-                    .clickable(openCustom),
+                    .tap(openCustom),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -358,7 +367,7 @@ fun QuickTile(
         modifier = modifier
             .height(height)
             .background(ImageProvider(bg))
-            .clickable(actionRunCallback<SelectAction>(actionParametersOf(ButtonIdKey to b.id))),
+            .tap(actionRunCallback<SelectAction>(actionParametersOf(ButtonIdKey to b.id))),
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -409,6 +418,10 @@ fun CustomTile(height: Dp, modifier: GlanceModifier) {
         )
     }
 }
+
+// A tap without the grey press highlight
+fun GlanceModifier.tap(action: Action): GlanceModifier =
+    clickable(action, rippleOverride = R.drawable.widget_no_ripple)
 
 class SelectAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
