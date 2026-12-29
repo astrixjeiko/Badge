@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.lerp
@@ -182,13 +183,14 @@ private fun SummaryCard(
             level = level,
             full = full,
             warn = warn,
+            burst = true,
             modifier = Modifier.matchParentSize()
         )
         Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
             Text(
                 period.title,
                 style = MaterialTheme.typography.labelLarge.copy(shadow = shadow),
-                color = lerp(scheme.primary, scheme.error, warn),
+                color = lerp(scheme.primary, scheme.onSurface, warn),
                 maxLines = 1
             )
             Text(
@@ -210,6 +212,30 @@ private fun SummaryCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+
+        // A clear badge says why the card turned warm
+        if (full) {
+            val status = when {
+                data.spent > data.limit -> "Over budget"
+                data.spent == data.limit -> "Limit reached"
+                else -> "Category limit reached"
+            }
+            Text(
+                status,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 1,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .background(
+                        Brush.horizontalGradient(listOf(Color(0xFFE11D48), Color(0xFFDB2777))),
+                        RoundedCornerShape(50)
+                    )
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
         }
     }
 }

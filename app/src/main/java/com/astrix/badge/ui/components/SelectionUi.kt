@@ -86,6 +86,7 @@ fun plural(n: Int, word: String): String = n.toString() + " " + word + if (n == 
 @Composable
 fun SelectionBar(
     count: Int,
+    total: Double,
     onClose: () -> Unit,
     onSelectAll: (() -> Unit)?,
     onSetAccount: (() -> Unit)?,
@@ -103,11 +104,19 @@ fun SelectionBar(
             IconButton(onClick = onClose) {
                 Icon(Icons.Default.Close, contentDescription = "Cancel selection")
             }
-            Text(
-                "$count selected",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f)
-            )
+            Column(Modifier.weight(1f)) {
+                if (total > 0) {
+                    Text(
+                        money(total),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text("$count selected", style = MaterialTheme.typography.labelMedium)
+            }
             if (onSelectAll != null) {
                 IconButton(onClick = onSelectAll) {
                     Icon(Icons.Default.SelectAll, contentDescription = "Select all")

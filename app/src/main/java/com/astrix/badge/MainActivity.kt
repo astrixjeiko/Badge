@@ -44,6 +44,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -176,6 +177,8 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
 
     val lastCount = remember { mutableIntStateOf(0) }
     if (selection.count > 0) lastCount.intValue = selection.count
+    val lastTotal = remember { mutableDoubleStateOf(0.0) }
+    if (selection.active) lastTotal.doubleValue = selection.expenses.values.sumOf { it.amount }
 
     LaunchedEffect(tab) { selection.clear() }
     BackHandler(enabled = selection.active) { selection.clear() }
@@ -313,6 +316,7 @@ fun BadgeApp(startTab: Int = 0, welcome: Boolean = false, vm: BadgeViewModel = v
                     ) {
                         SelectionBar(
                             count = lastCount.intValue,
+                            total = lastTotal.doubleValue,
                             onClose = { selection.clear() },
                             onSelectAll = onSelectAll,
                             onSetAccount = onSetAccount,

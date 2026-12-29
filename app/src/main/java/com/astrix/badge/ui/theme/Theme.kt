@@ -12,6 +12,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -155,7 +156,11 @@ fun BadgeTheme(content: @Composable () -> Unit) {
             shapes = BadgeShapes
         ) {
             // No ripple or highlight on press anywhere; buttons give their own feedback instead
-            CompositionLocalProvider(LocalIndication provides NoIndication, content = content)
+            CompositionLocalProvider(
+                LocalIndication provides NoIndication,
+                LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+                content = content
+            )
         }
     }
 }
