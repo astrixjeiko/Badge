@@ -25,14 +25,19 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,7 +75,7 @@ import com.astrix.badge.ui.theme.neuRaised
 
 // Targets: parts of the app the tour can spotlight
 enum class TourTarget {
-    NOTIFICATIONS, SUMMARY, QUICK_ADD, CUSTOM_AMOUNT, INSIGHTS, NAV_HISTORY, SEARCH, NEW_BUDGET, SETTINGS_CATEGORIES
+    NOTIFICATIONS, SUMMARY, QUICK_ADD, CUSTOM_AMOUNT, INSIGHTS, STATISTICS, RECURRING, NAV_HISTORY, SEARCH, NEW_BUDGET, SETTINGS_CATEGORIES
 }
 
 // Screens report where their targets are; the tour reads them
@@ -117,11 +122,15 @@ private val TOUR_STEPS = listOf(
     ),
     TourStep(
         TourTarget.INSIGHTS, 1, "Insights",
-        "See where your money goes. Switch between week, month, last month, and year, tap a category to see its expenses, or open all statistics for charts by month and year."
+        "See where your money goes. Switch between week, month, last month, and year, and tap a category to see its expenses."
+    ),
+    TourStep(
+        TourTarget.STATISTICS, 1, "All statistics",
+        "Open this for charts and totals by week, month, and year, with your highest and lowest periods."
     ),
     TourStep(
         TourTarget.NAV_HISTORY, 2, "History",
-        "Every expense, grouped by day with a daily total. Tap one to edit it, or press and hold to select several."
+        "Every expense, grouped by day with a daily total. Tap one to edit it, or press and hold to select several and see their total."
     ),
     TourStep(
         TourTarget.SEARCH, 2, "Search, filter, and sort",
@@ -132,12 +141,12 @@ private val TOUR_STEPS = listOf(
         "Tap + New to set a spending limit for a day, week, month, or year, for everything or just one category. Each budget card fills with liquid as you spend."
     ),
     TourStep(
-        null, 3, "Recurring expenses",
+        TourTarget.RECURRING, 3, "Recurring expenses",
         "Switch to Recurring for bills that repeat, like rent or subscriptions. You get a heads-up before each one is due and a notice when it's time to add it. Choose how early in Settings."
     ),
     TourStep(
         TourTarget.SETTINGS_CATEGORIES, 4, "Make it yours",
-        "Under Customize you can edit your categories and icons, payment accounts, and Quick Add Presets. Drag the grip to reorder them. The currency is set just above."
+        "Edit your categories, payment accounts, and Quick Add Presets here. Drag the grip to reorder them."
     ),
     TourStep(
         null, 0, "Add the widget",
@@ -166,8 +175,11 @@ fun TourOverlay(targets: TourTargets, onTab: (Int) -> Unit, onFinish: () -> Unit
         val density = LocalDensity.current
         val widthPx = constraints.maxWidth.toFloat()
         val heightPx = constraints.maxHeight.toFloat()
+        // Height of the phone's notification bar, which the spotlight must stay under
+        val statusTop = WindowInsets.statusBars.getTop(density).toFloat()
 
-        val targetRect = step.target?.let { targets.bounds[it] }
+        // A target that is still off screen has no size yet, so treat it as not there
+        val targetRect = step.target?.let { targets.bounds[it] }?.takeIf { it.width > 0f && it.height > 0f }
 
         // With no target, the hole shrinks into the middle of the screen
         val rect by animateRectAsState(
@@ -208,8 +220,14 @@ fun TourOverlay(targets: TourTargets, onTab: (Int) -> Unit, onFinish: () -> Unit
 
             val pad = 10.dp.toPx() * holeScale
             val corner = 16.dp.toPx()
-            val topLeft = Offset(rect.left - pad, rect.top - pad)
-            val holeSize = Size(rect.width + pad * 2, rect.height + pad * 2)
+            // Keep the whole spotlight and its outline inside the screen
+            val margin = 4.dp.toPx()
+            val left = (rect.left - pad).coerceIn(margin, size.width - margin)
+            val top = (rect.top - pad).coerceIn(statusTop + margin, size.height - margin)
+            val right = (rect.right + pad).coerceIn(left, size.width - margin)
+            val bottom = (rect.bottom + pad).coerceIn(top, size.height - margin)
+            val topLeft = Offset(left, top)
+            val holeSize = Size(right - left, bottom - top)
 
             drawRoundRect(
                 color = Color.Black,
@@ -229,10 +247,16 @@ fun TourOverlay(targets: TourTargets, onTab: (Int) -> Unit, onFinish: () -> Unit
                 )
                 // Pulse that grows outward and fades
                 val grow = 14.dp.toPx() * pulse
+                // Each side of the pulse stops at the screen edge
+                val edge = 1.dp.toPx()
+                val outerLeft = (left - grow).coerceAtLeast(edge)
+                val outerTop = (top - grow).coerceAtLeast(statusTop + edge)
+                val outerRight = (right + grow).coerceAtMost(size.width - edge)
+                val outerBottom = (bottom + grow).coerceAtMost(size.height - edge)
                 drawRoundRect(
                     brush = Holo.diagonal((1f - pulse) * 0.8f),
-                    topLeft = Offset(topLeft.x - grow, topLeft.y - grow),
-                    size = Size(holeSize.width + grow * 2, holeSize.height + grow * 2),
+                    topLeft = Offset(outerLeft, outerTop),
+                    size = Size(outerRight - outerLeft, outerBottom - outerTop),
                     cornerRadius = CornerRadius(corner + grow),
                     style = Stroke(width = 2.dp.toPx())
                 )
@@ -241,15 +265,27 @@ fun TourOverlay(targets: TourTargets, onTab: (Int) -> Unit, onFinish: () -> Unit
 
         // The card goes below targets in the top half of the screen, above the rest
         val gap = 28.dp   // room for the hole edge and the pulsing ring
-        val showBelow = targetRect != null && targetRect.center.y < heightPx / 2f
+        // Use whichever side of the target has more room, and never let the card leave the screen
+        val showBelow = targetRect != null && heightPx - targetRect.bottom >= targetRect.top
+        val room = with(density) {
+            when {
+                targetRect == null -> heightPx.toDp()
+                showBelow -> (heightPx - targetRect.bottom).toDp() - gap - 24.dp
+                else -> (targetRect.top - statusTop).toDp() - gap - 8.dp
+            }
+        }
         val cardModifier = when {
             targetRect == null -> Modifier.align(Alignment.Center)
+            // Very little room either side: sit at the bottom, over part of the target
+            room < 220.dp -> Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp)
             showBelow -> Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = with(density) { rect.bottom.toDp() } + gap)
+                .padding(top = with(density) { rect.bottom.coerceIn(0f, heightPx).toDp() } + gap)
+                .heightIn(max = room)
             else -> Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = with(density) { (heightPx - rect.top).toDp() } + gap)
+                .padding(bottom = with(density) { (heightPx - rect.top).coerceIn(0f, heightPx).toDp() } + gap)
+                .heightIn(max = room)
         }
 
         TourCard(
@@ -280,6 +316,7 @@ private fun TourCard(
             .fillMaxWidth()
             .neuRaised(shape, 14.dp)
             .clip(shape)
+            .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
         run {

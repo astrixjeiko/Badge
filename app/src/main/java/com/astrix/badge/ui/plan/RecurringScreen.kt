@@ -91,7 +91,18 @@ fun PlanScreen(
     val selection = LocalSelection.current
     var section by rememberSaveable { mutableIntStateOf(0) }
 
-    LaunchedEffect(tour.active) { if (tour.active == TourTarget.NEW_BUDGET) section = 0 }
+    var tourSwitched by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(tour.active) {
+        if (tour.active == TourTarget.NEW_BUDGET) section = 0
+        if (tour.active == TourTarget.RECURRING) {
+            section = 1
+            tourSwitched = true
+        } else if (tourSwitched) {
+            // The tour has moved on, so go back to Budgets
+            section = 0
+            tourSwitched = false
+        }
+    }
     LaunchedEffect(section) { selection.clear() }
 
     var addTick by rememberSaveable { mutableIntStateOf(0) }
@@ -114,7 +125,7 @@ fun PlanScreen(
             options = listOf("Budgets (" + budgets.size + ")", "Recurring (" + recurringList.size + ")"),
             selected = section,
             onSelect = { section = it },
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = 16.dp).tourTarget(tour, TourTarget.RECURRING)
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (section == 0) {

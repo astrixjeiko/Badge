@@ -3,6 +3,7 @@ package com.astrix.badge.ui.insights
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -108,7 +110,20 @@ fun InsightsScreen(
     val stats = state.stats
     val range = state.range
 
-    LazyColumn(contentPadding = PaddingValues(top = LocalTopInset.current, bottom = 16.dp)) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(tour.active) {
+        if (tour.active == TourTarget.INSIGHTS) listState.animateScrollToItem(0)
+        if (tour.active == TourTarget.STATISTICS) {
+            // Bring the bottom of the category card, where the button is, to mid-screen
+            listState.animateScrollToItem(1)
+            val view = listState.layoutInfo
+            view.visibleItemsInfo.firstOrNull { it.index == 1 }?.let { card ->
+                listState.animateScrollBy(card.offset + card.size - view.viewportEndOffset * 0.6f)
+            }
+        }
+    }
+
+    LazyColumn(state = listState, contentPadding = PaddingValues(top = LocalTopInset.current, bottom = 16.dp)) {
         // Heading and period switch (the tutorial points here)
         item {
             Column(Modifier.tourTarget(tour, TourTarget.INSIGHTS)) {
@@ -161,7 +176,7 @@ fun InsightsScreen(
                         CompareLine(stats.total, state.prevTotal, range.prevName)
                     }
                     Spacer(Modifier.height(10.dp))
-                    NeuButton(onClick = onSeeAll, modifier = Modifier.fillMaxWidth()) {
+                    NeuButton(onClick = onSeeAll, modifier = Modifier.fillMaxWidth().tourTarget(tour, TourTarget.STATISTICS)) {
                         Text("See all statistics")
                         Spacer(Modifier.width(6.dp))
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))

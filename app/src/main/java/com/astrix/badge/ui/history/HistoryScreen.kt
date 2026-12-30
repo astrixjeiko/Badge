@@ -175,7 +175,8 @@ fun HistoryScreen(vm: BadgeViewModel, onDelete: (Expense) -> Unit) {
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut()
             ) {
-            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp)) {
+            // The tour highlights search, sort and every filter chip together
+            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp).tourTarget(tour, TourTarget.SEARCH)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     NeuSearchField(
                         value = queryText,
@@ -183,7 +184,6 @@ fun HistoryScreen(vm: BadgeViewModel, onDelete: (Expense) -> Unit) {
                         placeholder = "Search merchant, note...",
                         modifier = Modifier
                             .weight(1f)
-                            .tourTarget(tour, TourTarget.SEARCH)
                     )
                     Spacer(Modifier.width(12.dp))
                     Box {

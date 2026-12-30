@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -23,9 +22,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -83,28 +80,30 @@ val LocalSelection = compositionLocalOf { SelectionState() }
 
 fun plural(n: Int, word: String): String = n.toString() + " " + word + if (n == 1) "" else "s"
 
+// Same raised, round-cornered panel as the History header
 @Composable
 fun SelectionBar(
     count: Int,
-    total: Double,
     onClose: () -> Unit,
     onSelectAll: (() -> Unit)?,
     onSetAccount: (() -> Unit)?,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    total: Double = 0.0
 ) {
-    Surface(color = MaterialTheme.colorScheme.secondaryContainer, tonalElevation = 3.dp) {
+    val panel = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
+    // The space underneath keeps the panel's shadow from being cut off
+    Box(Modifier.padding(bottom = 12.dp)) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .neuRaised(panel, 14.dp)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .height(56.dp)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "Cancel selection")
-            }
-            Column(Modifier.weight(1f)) {
+            NeuIconButton(Icons.Default.Close, "Cancel selection", onClick = onClose)
+            Column(Modifier.weight(1f).padding(start = 4.dp)) {
                 if (total > 0) {
                     Text(
                         money(total),
@@ -115,21 +114,25 @@ fun SelectionBar(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text("$count selected", style = MaterialTheme.typography.labelMedium)
+                Text(
+                    "$count selected",
+                    style = if (total > 0) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium,
+                    color = if (total > 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
+                )
             }
             if (onSelectAll != null) {
-                IconButton(onClick = onSelectAll) {
-                    Icon(Icons.Default.SelectAll, contentDescription = "Select all")
-                }
+                NeuIconButton(Icons.Default.SelectAll, "Select all", onClick = onSelectAll)
             }
             if (onSetAccount != null) {
-                IconButton(onClick = onSetAccount) {
-                    Icon(Icons.Default.Sell, contentDescription = "Set account")
-                }
+                NeuIconButton(Icons.Default.Sell, "Set account", onClick = onSetAccount)
             }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Delete selected")
-            }
+            NeuIconButton(
+                Icons.Default.Delete,
+                "Delete selected",
+                onClick = onDelete,
+                tint = MaterialTheme.colorScheme.error
+            )
         }
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -241,6 +242,18 @@ fun SettingsScreen(
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = if (vm.showTour.collectAsState().value) 10 else 0
     )
+
+    // For the tour: scroll so the Customize section sits in the middle of the screen
+    LaunchedEffect(tour.active) {
+        if (tour.active == TourTarget.SETTINGS_CATEGORIES) {
+            listState.animateScrollToItem(10)
+            val view = listState.layoutInfo
+            view.visibleItemsInfo.firstOrNull { it.index == 10 }?.let { card ->
+                val height = view.viewportEndOffset - view.viewportStartOffset
+                listState.animateScrollBy(card.offset - ((height - card.size) / 2f).coerceAtLeast(0f))
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().padding(top = LocalTopInset.current)) {
     ScreenHeader("Settings")
