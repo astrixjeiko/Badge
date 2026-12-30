@@ -167,7 +167,7 @@ private fun rememberTilt(enabled: Boolean, listening: Boolean): State<Float> {
 val LocalPageActive = compositionLocalOf { true }
 
 @Composable
-fun LiquidBackground(level: Float, full: Boolean, modifier: Modifier = Modifier, warn: Float = 0f, burst: Boolean = false) {
+fun LiquidBackground(level: Float, full: Boolean, modifier: Modifier = Modifier, warn: Float = 0f, burst: Boolean = false, bubbles: Boolean = true) {
     val animated = AnimationStore.enabled
     val active = LocalPageActive.current
     val tilt = rememberTilt(animated, active)
@@ -247,11 +247,11 @@ fun LiquidBackground(level: Float, full: Boolean, modifier: Modifier = Modifier,
         val brim = full && burst
         val backFill = if (brim) 0.7f else fill + 0.02f
         drawWave(path, backBrush, 0.38f, backFill, angle, phaseBack.floatValue, amplitude * 1.3f, 1.6f)
-        drawWave(path, frontBrush, 0.62f, fill, angle, phaseFront.floatValue, amplitude, 1.1f)
+        drawWave(path, frontBrush, if (brim) 0.48f else 0.62f, fill, angle, phaseFront.floatValue, amplitude, 1.1f)
         // A glassy highlight along the surface appears as the budget runs out
         if (brim) {
             drawCrest(path, 0.45f, backFill, angle, phaseBack.floatValue, amplitude * 1.3f, 1.6f)
-            drawBubbles(clock.floatValue)
+            if (bubbles) drawBubbles(clock.floatValue)
         } else if (warn > 0f) {
             drawCrest(path, 0.75f * warn, fill, angle, phaseFront.floatValue, amplitude, 1.1f)
         }

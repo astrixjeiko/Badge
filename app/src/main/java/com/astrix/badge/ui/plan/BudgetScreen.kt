@@ -119,11 +119,15 @@ fun BudgetScreen(vm: BadgeViewModel, onDelete: (Budget) -> Unit, newTrigger: Int
                 ) {
                     // A holographic liquid along the bottom, higher as the budget fills
                     run {
+                        val brim = ratio >= 1f
                         LiquidBackground(
                             level = 0.22f + 0.6f * ratio.coerceIn(0f, 1f),
-                            full = false,
+                            full = brim,
                             warn = warn,
-                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(104.dp)
+                            burst = true,
+                            bubbles = false,
+                            modifier = if (brim) Modifier.matchParentSize()
+                            else Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(104.dp)
                         )
                     }
                     Column(Modifier.padding(start = 18.dp, top = 16.dp, end = 12.dp, bottom = 16.dp)) {
@@ -140,7 +144,8 @@ fun BudgetScreen(vm: BadgeViewModel, onDelete: (Budget) -> Unit, newTrigger: Int
                                     (if (b.name.isNotBlank()) "$catName · " else "") +
                                         resets + " · " + (ratio * 100).roundToInt() + "% used",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (ratio >= 1f) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -153,7 +158,8 @@ fun BudgetScreen(vm: BadgeViewModel, onDelete: (Budget) -> Unit, newTrigger: Int
                                     Icon(
                                         Icons.Default.Delete,
                                         contentDescription = "Delete",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = if (ratio >= 1f) MaterialTheme.colorScheme.onSurface
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
