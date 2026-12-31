@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -79,7 +80,7 @@ import com.astrix.badge.ui.components.HoloButton
 import com.astrix.badge.ui.components.InsetPill
 import com.astrix.badge.ui.components.NeuIconButton
 import com.astrix.badge.ui.components.liquid.AnimationStore
-import com.astrix.badge.ui.theme.neuInset
+import com.astrix.badge.ui.theme.neuField
 import com.astrix.badge.ui.theme.neuRaised
 import com.astrix.badge.ui.viewmodel.BadgeViewModel
 import kotlinx.coroutines.delay
@@ -331,6 +332,7 @@ private fun SheetContent(
 
         // The name
         Spacer(Modifier.height(12.dp))
+        var noteFocused by remember { mutableStateOf(false) }
         BasicTextField(
             value = note,
             onValueChange = { note = it },
@@ -339,7 +341,10 @@ private fun SheetContent(
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
-            modifier = Modifier.fillMaxWidth().neuInset(RoundedCornerShape(20.dp)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { noteFocused = it.isFocused }
+                .neuField(RoundedCornerShape(20.dp), noteFocused),
             decorationBox = { inner ->
                 Box(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
                     if (note.isEmpty()) {

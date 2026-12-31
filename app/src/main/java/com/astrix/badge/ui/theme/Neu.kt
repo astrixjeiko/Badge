@@ -4,8 +4,10 @@ import android.annotation.SuppressLint
 import android.graphics.BlurMaskFilter
 import android.graphics.Paint
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -215,6 +217,15 @@ fun Modifier.neuInset(
 // The thin holographic outline used on the selected item
 fun Modifier.holoBorder(shape: Shape, width: Dp = 1.dp, alpha: Float = 0.9f): Modifier =
     this.border(width, Holo.diagonal(alpha), shape)
+
+// Text fields: a faint fill and a hairline edge, which turns holographic while typing
+@SuppressLint("UnnecessaryComposedModifier")
+fun Modifier.neuField(shape: Shape, focused: Boolean): Modifier = composed {
+    val n = LocalNeu.current
+    val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    background(n.well.copy(alpha = 0.45f), shape)
+        .then(if (focused) Modifier.holoBorder(shape, 1.5.dp) else Modifier.border(1.dp, line, shape))
+}
 
 // Primary buttons: a dark raised surface with a thin holographic outline, like the active tab
 @SuppressLint("UnnecessaryComposedModifier")
