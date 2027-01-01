@@ -76,7 +76,12 @@ object DriveBackup {
     private const val FILE_NAME = "badge-backup.json"
     private const val FILES_URL = "https://www.googleapis.com/drive/v3/files"
 
-    class RemoteBackup(val id: String, val modifiedTime: String, val size: Long = 0L)
+    class RemoteBackup(
+        val id: String,
+        val modifiedTime: String,
+        val size: Long = 0L,
+        val appVersion: String = ""
+    )
 
     private fun open(url: String, method: String, token: String): HttpURLConnection {
         val connection = URL(url).openConnection() as HttpURLConnection
@@ -96,7 +101,7 @@ object DriveBackup {
 
     suspend fun list(token: String): List<RemoteBackup> = withContext(Dispatchers.IO) {
         val query = URLEncoder.encode("name='$FILE_NAME'", "UTF-8")
-        val fields = URLEncoder.encode("files(id,modifiedTime,size)", "UTF-8")
+        val fields = URLEncoder.encode("files(id,modifiedTime,size,appProperties)", "UTF-8")
         val url = "$FILES_URL?spaces=appDataFolder&q=$query&orderBy=modifiedTime%20desc&pageSize=50&fields=$fields"
         val files = JSONObject(open(url, "GET", token).readBody()).getJSONArray("files")
         List(files.length()) { i ->
@@ -104,7 +109,8 @@ object DriveBackup {
             RemoteBackup(
                 f.getString("id"),
                 f.optString("modifiedTime"),
-                f.optString("size").toLongOrNull() ?: 0L
+                f.optString("size").toLongOrNull() ?: 0L,
+                f.optJSONObject("appProperties")?.optString("appVersion").orEmpty()
             )
         }
     }
@@ -118,9 +124,16 @@ object DriveBackup {
     }
 
     suspend fun upload(token: String, json: String): RemoteBackup = withContext(Dispatchers.IO) {
+        // An older app must not bury a newer version's backups under its own
+        val mine = JSONObject(json).optString("appVersion")
+        val newest = find(token)?.appVersion.orEmpty()
+        require(!isNewerVersion(newest, mine)) {
+            "Your Drive has a backup from Badge $newest. Update the app before backing up."
+        }
         val boundary = "badge_" + System.currentTimeMillis()
         val metadata = JSONObject()
             .put("name", FILE_NAME)
+            .put("appProperties", JSONObject().put("appVersion", mine))
             .put("parents", JSONArray().put("appDataFolder"))
             .toString()
         val body = "--$boundary\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$metadata\r\n" +

@@ -2,6 +2,7 @@ package com.astrix.badge.data.backup
 
 import android.content.Context
 import androidx.room.withTransaction
+import com.astrix.badge.Updates
 import com.astrix.badge.data.local.Account
 import com.astrix.badge.data.local.BadgeDatabase
 import com.astrix.badge.data.local.Budget
@@ -19,7 +20,22 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-private const val BACKUP_FORMAT = 1
+// 2 adds the app version. Releases that only know format 1 refuse these backups too.
+private const val BACKUP_FORMAT = 2
+
+// True when version a is higher than version b, such as 2.6.0 over 2.5.1
+internal fun isNewerVersion(a: String, b: String): Boolean {
+    fun parts(v: String) = v.trim().removePrefix("v").substringBefore('-')
+        .split('.').map { it.toIntOrNull() ?: 0 }
+    val x = parts(a)
+    val y = parts(b)
+    for (i in 0 until maxOf(x.size, y.size)) {
+        val left = x.getOrElse(i) { 0 }
+        val right = y.getOrElse(i) { 0 }
+        if (left != right) return left > right
+    }
+    return false
+}
 
 private fun JSONObject.longOrNull(key: String): Long? =
     if (has(key) && !isNull(key)) getLong(key) else null
@@ -45,11 +61,13 @@ suspend fun exportBackupJson(context: Context): String {
     val budgets = dao.getBudgets()
     val recurring = dao.getRecurring()
     val currency = CurrencyStore.symbol
+    val appVersion = Updates.currentVersion(context)
 
     return withContext(Dispatchers.Default) {
         JSONObject()
             .put("app", "badge")
             .put("format", BACKUP_FORMAT)
+            .put("appVersion", appVersion)
             .put("createdAt", System.currentTimeMillis())
             .put("currency", currency)
             .put("categories", categories.toJsonArray {
@@ -91,11 +109,16 @@ private class ParsedBackup(
     val recurring: List<Recurring>
 )
 
-private fun parseBackup(json: String): ParsedBackup {
+private fun parseBackup(json: String, currentVersion: String): ParsedBackup {
     val root = JSONObject(json)
     require(root.optString("app") == "badge") { "That file isn't a Badge backup." }
     require(root.optInt("format", 0) <= BACKUP_FORMAT) {
         "This backup was made by a newer version of Badge. Update the app first."
+    }
+    // Backups made before versions were recorded have none, and restore as usual
+    val madeBy = root.optString("appVersion", "")
+    require(!isNewerVersion(madeBy, currentVersion)) {
+        "This backup was made by Badge $madeBy and you have $currentVersion. Update the app first."
     }
     return ParsedBackup(
         currency = root.optString("currency", ""),
@@ -139,7 +162,7 @@ private fun parseBackup(json: String): ParsedBackup {
 
 // Replaces everything on the device with the backup
 suspend fun restoreFromJson(context: Context, json: String) {
-    val backup = withContext(Dispatchers.Default) { parseBackup(json) }
+    val backup = withContext(Dispatchers.Default) { parseBackup(json, Updates.currentVersion(context)) }
     val db = BadgeDatabase.get(context)
     val dao = db.dao()
     db.withTransaction {
