@@ -48,9 +48,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
@@ -313,6 +316,7 @@ fun SettingsScreen(
             ) {
                 ExpandableCard(
                     title = "Categories & Icons",
+                    icon = Icons.Default.Category,
                     expanded = catsOpen,
                     onToggle = toggleCats,
                     grouped = true,
@@ -339,7 +343,7 @@ fun SettingsScreen(
                 }
 
                 SettingsDivider()
-                ExpandableCard("Payment Accounts", accsOpen, toggleAccs, grouped = true, subtitle = accounts.size.toString() + " linked") {
+                ExpandableCard("Payment Accounts", accsOpen, toggleAccs, grouped = true, icon = Icons.Default.AccountBalanceWallet, subtitle = accounts.size.toString() + " linked") {
                     ReorderColumn(
                         items = accOrder,
                         keyOf = { it.id },
@@ -361,7 +365,7 @@ fun SettingsScreen(
                 }
 
                 SettingsDivider()
-                ExpandableCard("Quick Add Presets", btnsOpen, toggleBtns, grouped = true, subtitle = buttons.size.toString() + " buttons") {
+                ExpandableCard("Quick Add Presets", btnsOpen, toggleBtns, grouped = true, icon = Icons.Default.Bolt, subtitle = buttons.size.toString() + " buttons") {
                     ReorderColumn(
                         items = btnOrder,
                         keyOf = { it.id },
@@ -1637,6 +1641,7 @@ private fun ExpandableCard(
     onToggle: () -> Unit,
     subtitle: String = "",
     grouped: Boolean = false,
+    icon: ImageVector? = null,
     @SuppressLint("ModifierParameter") modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -1665,6 +1670,13 @@ private fun ExpandableCard(
                 .padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (icon != null) {
+                // A small raised badge, like the other round controls in the app
+                Box(Modifier.size(40.dp).neuRaised(CircleShape, 4.dp), contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                }
+                Spacer(Modifier.width(14.dp))
+            }
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             if (subtitle.isNotEmpty()) {
                 Text(

@@ -29,7 +29,8 @@ internal fun isNewerVersion(a: String, b: String): Boolean {
         .split('.').map { it.toIntOrNull() ?: 0 }
     val x = parts(a)
     val y = parts(b)
-    for (i in 0 until maxOf(x.size, y.size)) {
+    // Only the first two numbers count: 2.6 is newer than 2.5, but 2.5.1 is not newer than 2.5.0
+for (i in 0 until 2) {
         val left = x.getOrElse(i) { 0 }
         val right = y.getOrElse(i) { 0 }
         if (left != right) return left > right

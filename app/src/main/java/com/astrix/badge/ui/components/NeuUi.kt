@@ -60,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -617,6 +618,11 @@ fun NeuSwitch(
         label = "switch-thumb"
     )
     val accent = MaterialTheme.colorScheme.primary
+    val fill by animateFloatAsState(
+        targetValue = if (checked) 0.65f else 0f,
+        animationSpec = if (AnimationStore.enabled) tween(220) else snap(),
+        label = "switch-fill"
+    )
     Box(
         modifier
             .alpha(if (enabled) 1f else 0.45f)
@@ -624,6 +630,8 @@ fun NeuSwitch(
             .height(32.dp)
             .neuInset(track)
             .clip(track)
+            // On: the sunken track fills with colour
+            .background(accent.copy(alpha = fill))
             .then(
                 if (onCheckedChange != null) Modifier.clickable(
                     enabled = enabled,
@@ -638,12 +646,16 @@ fun NeuSwitch(
             Modifier
                 .offset(x = offset)
                 .size(24.dp)
-                .neuRaised(CircleShape, 5.dp),
+                // Light mode: a plain soft shadow, because the raised style's white edge looks like a glow
+                .then(
+                    if (LocalNeu.current.isDark) Modifier.neuRaised(CircleShape, 5.dp)
+                    else Modifier.shadow(2.dp, CircleShape).background(LocalNeu.current.sheen, CircleShape)
+                ),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 Modifier
-                    .size(8.dp)
+                    .size(if (checked) 12.dp else 8.dp)
                     .clip(CircleShape)
                     .background(if (checked) accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
             )
