@@ -1051,13 +1051,16 @@ private fun LinkedAccountCard(account: LinkedAccount, restoring: Boolean) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .neuInset(shape)
                     .clip(shape)
                     .clickable(enabled = !busy, role = Role.Button) { showAccountMenu = true }
-                    .padding(12.dp),
+                    .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AccountAvatar(initial, 40)
+                // The avatar sits on a raised, holographic-rimmed badge
+                Box(
+                    Modifier.size(52.dp).neuRaised(CircleShape, 4.dp).holoBorder(CircleShape, 1.dp, 0.8f),
+                    contentAlignment = Alignment.Center
+                ) { AccountAvatar(initial, 40) }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -1081,7 +1084,10 @@ private fun LinkedAccountCard(account: LinkedAccount, restoring: Boolean) {
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(
+                Modifier.padding(vertical = 14.dp),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HoloButton(
                     text = "Back up now",

@@ -13,6 +13,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -218,13 +219,15 @@ fun Modifier.neuInset(
 fun Modifier.holoBorder(shape: Shape, width: Dp = 1.dp, alpha: Float = 0.9f): Modifier =
     this.border(width, Holo.diagonal(alpha), shape)
 
-// Text fields: a faint fill and a hairline edge, which turns holographic while typing
+// Text fields: a shallow raised surface with a fine edge, which turns holographic while typing
 @SuppressLint("UnnecessaryComposedModifier")
 fun Modifier.neuField(shape: Shape, focused: Boolean): Modifier = composed {
     val n = LocalNeu.current
-    val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-    background(n.well.copy(alpha = 0.45f), shape)
-        .then(if (focused) Modifier.holoBorder(shape, 1.5.dp) else Modifier.border(1.dp, line, shape))
+    val line = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+    // Light mode uses a plain soft shadow, since the raised style's white edge reads as a glow
+    val surface = if (n.isDark) Modifier.neuRaised(shape, 3.dp)
+    else Modifier.shadow(2.dp, shape).background(n.sheen, shape)
+    surface.then(if (focused) Modifier.holoBorder(shape, 1.5.dp) else Modifier.border(1.dp, line, shape))
 }
 
 // Primary buttons: a dark raised surface with a thin holographic outline, like the active tab
