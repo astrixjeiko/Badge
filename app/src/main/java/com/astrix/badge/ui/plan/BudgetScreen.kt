@@ -121,7 +121,7 @@ fun BudgetScreen(vm: BadgeViewModel, onDelete: (Budget) -> Unit, newTrigger: Int
                     run {
                         val brim = ratio >= 1f
                         LiquidBackground(
-                            level = 0.22f + 0.6f * ratio.coerceIn(0f, 1f),
+                            level = if (ratio > 0f) 0.22f + 0.6f * ratio.coerceIn(0f, 1f) else 0f,
                             full = brim,
                             warn = warn,
                             burst = true,

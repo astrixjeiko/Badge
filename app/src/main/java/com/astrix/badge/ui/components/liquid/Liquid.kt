@@ -185,7 +185,8 @@ fun LiquidBackground(level: Float, full: Boolean, modifier: Modifier = Modifier,
         )
     }
 
-    val targetLevel = if (full && burst) BURST_LEVEL else if (full) FULL_LEVEL else 0.05f + 0.85f * level.coerceIn(0f, 1f)
+    val targetLevel = if (full && burst) BURST_LEVEL else if (full) FULL_LEVEL
+    else if (level <= 0f) 0f else 0.05f + 0.85f * level.coerceIn(0f, 1f)
     val shownLevel = animateFloatAsState(
         targetValue = targetLevel,
         animationSpec = if (animated) {
@@ -236,6 +237,8 @@ fun LiquidBackground(level: Float, full: Boolean, modifier: Modifier = Modifier,
     // Its own layer, so redrawing the waves doesn't redraw the card's text
     Canvas(modifier.graphicsLayer { }) {
         val fill = shownLevel.value.coerceIn(0f, BURST_LEVEL + 0.15f)
+        // Nothing spent: draw no liquid at all
+        if (fill < 0.005f) return@Canvas
         val angle = shownTilt.value
         // Waves are gentler when the glass is nearly empty; none at all with animations off
         val amplitude = if (animated) {

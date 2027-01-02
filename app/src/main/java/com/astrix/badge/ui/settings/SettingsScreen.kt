@@ -175,7 +175,6 @@ import com.astrix.badge.ui.onboarding.TourTarget
 import com.astrix.badge.ui.onboarding.tourTarget
 import com.astrix.badge.ui.theme.ThemeStore
 import com.astrix.badge.ui.theme.holoBorder
-import com.astrix.badge.ui.theme.neuInset
 import com.astrix.badge.ui.theme.neuRaised
 import com.astrix.badge.ui.viewmodel.BadgeViewModel
 import kotlinx.coroutines.CancellationException
@@ -503,7 +502,7 @@ private fun CurrencyRow() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Box(Modifier.size(40.dp).neuInset(CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).neuRaised(CircleShape, 4.dp), contentAlignment = Alignment.Center) {
                 Text(
                     CurrencyStore.symbol,
                     style = MaterialTheme.typography.titleMedium,

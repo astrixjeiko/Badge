@@ -159,8 +159,10 @@ private fun SummaryCard(
     modifier: Modifier = Modifier
 ) {
     val ratio = data.ratio
-    val full = data.limit > 0 && ratio >= 1f
+    // Nothing spent means an empty card, whatever the category budgets say
+    val full = data.spent > 0 && data.limit > 0 && ratio >= 1f
     val level = when {
+        data.spent <= 0 -> 0f
         data.limit > 0 -> ratio.coerceIn(0f, 1f)
         data.spent > 0 -> 0.4f
         else -> 0f
